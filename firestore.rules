@@ -1,0 +1,200 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all reads and writes unless explicitly matched below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedInVerified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedInVerified() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'emailNotificationsEnabled',
+          'alertThresholdPct', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'organization',
+          'emailNotificationsEnabled', 'alertThresholdPct',
+          'notificationEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && (!('organization' in data) || (data.organization is string && data.organization.size() <= 120))
+        && (!('notificationEmail' in data) || (data.notificationEmail is string && data.notificationEmail.size() <= 160))
+        && data.emailNotificationsEnabled is bool
+        && data.alertThresholdPct is number && data.alertThresholdPct >= 1 && data.alertThresholdPct <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserAlert(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'name', 'probabilityThreshold', 'minFlareClass',
+          'emailNotify', 'active', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'name', 'probabilityThreshold', 'minFlareClass',
+          'emailNotify', 'active', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.probabilityThreshold is number && data.probabilityThreshold >= 1 && data.probabilityThreshold <= 99
+        && data.minFlareClass is string && data.minFlareClass.size() <= 8 && data.minFlareClass in ['C5', 'M1', 'M5', 'X1']
+        && data.emailNotify is bool
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotificationRecord(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'alertId', 'alertName', 'riskLevel',
+          'probabilityPct', 'channel', 'message', 'acknowledged', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'alertId', 'alertName', 'riskLevel',
+          'probabilityPct', 'channel', 'message', 'acknowledged', 'createdAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.alertId is string && isValidId(data.alertId)
+        && data.alertName is string && data.alertName.size() >= 1 && data.alertName.size() <= 80
+        && data.riskLevel is string && data.riskLevel.size() <= 16 && data.riskLevel in ['Low', 'Moderate', 'High', 'Critical']
+        && data.probabilityPct is number && data.probabilityPct >= 0 && data.probabilityPct <= 100
+        && data.channel is string && data.channel.size() <= 16 && data.channel in ['email', 'dashboard']
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 300
+        && data.acknowledged is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSavedSnapshot(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'title', 'predictedProbabilityPct', 'riskLevel',
+          'brierScore', 'tss', 'currentFluxWm2', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'title', 'predictedProbabilityPct', 'riskLevel',
+          'brierScore', 'tss', 'currentFluxWm2', 'createdAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.predictedProbabilityPct is number && data.predictedProbabilityPct >= 0 && data.predictedProbabilityPct <= 100
+        && data.riskLevel is string && data.riskLevel.size() <= 16 && data.riskLevel in ['Low', 'Moderate', 'High', 'Critical']
+        && data.brierScore is number && data.brierScore >= 0 && data.brierScore <= 1
+        && data.tss is number && data.tss >= -1 && data.tss <= 1
+        && data.currentFluxWm2 is number && data.currentFluxWm2 >= 0
+        && data.createdAt is timestamp;
+    }
+
+    // Owner-isolated User Profile
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if isSignedInVerified() && resource.data.uid == request.auth.uid;
+
+      allow create: if isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'organization', 'emailNotificationsEnabled',
+          'alertThresholdPct', 'notificationEmail', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      // Subcollection: User Alert Rules
+      match /alerts/{alertId} {
+        allow get: if isOwner(userId) && isValidId(alertId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(alertId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidUserAlert(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isOwner(userId)
+          && isValidId(alertId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidUserAlert(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'probabilityThreshold', 'minFlareClass', 'emailNotify', 'active', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(alertId);
+      }
+
+      // Subcollection: Notification Dispatch History
+      match /notifications/{notificationId} {
+        allow get: if isOwner(userId) && isValidId(notificationId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(notificationId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidNotificationRecord(incoming(), userId)
+          && incoming().createdAt == request.time;
+
+        allow update: if isOwner(userId)
+          && isValidId(notificationId)
+          && isValidNotificationRecord(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().alertId == existing().alertId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['acknowledged']);
+
+        allow delete: if isOwner(userId) && isValidId(notificationId);
+      }
+
+      // Subcollection: Saved Intelligence Reports
+      match /reports/{reportId} {
+        allow get: if isOwner(userId) && isValidId(reportId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(reportId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidSavedSnapshot(incoming(), userId)
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(reportId);
+      }
+    }
+  }
+}

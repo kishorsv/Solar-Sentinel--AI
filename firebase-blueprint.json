@@ -1,0 +1,243 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile and notification threshold preferences for Solar Sentinel AI.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "organization": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "emailNotificationsEnabled": {
+          "type": "boolean"
+        },
+        "alertThresholdPct": {
+          "type": "number"
+        },
+        "notificationEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "emailNotificationsEnabled",
+        "alertThresholdPct",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserAlert": {
+      "title": "UserAlert",
+      "description": "User-configured solar flare risk threshold alert rule.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "probabilityThreshold": {
+          "type": "number"
+        },
+        "minFlareClass": {
+          "type": "string",
+          "enum": ["C5", "M1", "M5", "X1"],
+          "maxLength": 8
+        },
+        "emailNotify": {
+          "type": "boolean"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "probabilityThreshold",
+        "minFlareClass",
+        "emailNotify",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NotificationRecord": {
+      "title": "NotificationRecord",
+      "description": "Historical record of triggered solar risk alerts for a user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "alertId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "alertName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "riskLevel": {
+          "type": "string",
+          "enum": ["Low", "Moderate", "High", "Critical"],
+          "maxLength": 16
+        },
+        "probabilityPct": {
+          "type": "number"
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["email", "dashboard"],
+          "maxLength": 16
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "acknowledged": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "alertId",
+        "alertName",
+        "riskLevel",
+        "probabilityPct",
+        "channel",
+        "message",
+        "acknowledged",
+        "createdAt"
+      ]
+    },
+    "SavedPredictionSnapshot": {
+      "title": "SavedPredictionSnapshot",
+      "description": "User-saved solar flare prediction & model evaluation snapshot.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "predictedProbabilityPct": {
+          "type": "number"
+        },
+        "riskLevel": {
+          "type": "string",
+          "enum": ["Low", "Moderate", "High", "Critical"],
+          "maxLength": 16
+        },
+        "brierScore": {
+          "type": "number"
+        },
+        "tss": {
+          "type": "number"
+        },
+        "currentFluxWm2": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "title",
+        "predictedProbabilityPct",
+        "riskLevel",
+        "brierScore",
+        "tss",
+        "currentFluxWm2",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Owner-isolated user profile and global notification threshold settings."
+    },
+    "/users/{userId}/alerts/{alertId}": {
+      "schema": {
+        "$ref": "#/entities/UserAlert"
+      },
+      "description": "User-owned custom flare probability alert rules."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": {
+        "$ref": "#/entities/NotificationRecord"
+      },
+      "description": "User-owned notification dispatch history."
+    },
+    "/users/{userId}/reports/{reportId}": {
+      "schema": {
+        "$ref": "#/entities/SavedPredictionSnapshot"
+      },
+      "description": "User-saved prediction and model evaluation snapshots."
+    }
+  }
+}

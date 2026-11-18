@@ -1,0 +1,6 @@
+{
+  "name": "Solar Sentinel AI",
+  "description": "AI-powered space weather intelligence platform combining live NOAA GOES X-ray flux, solar flare catalogs, and calibrated 24-hour M-class+ flare forecasting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
