@@ -4,8 +4,11 @@ import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import { solarRouter } from './server/routes/solar.ts';
 import { modelRouter, startModelScoringScheduler } from './server/routes/model.ts';
+import { intelligenceRouter } from './server/routes/intelligence.ts';
 import { startNoaaAutoRefresh } from './server/services/noaaService.ts';
 import { startNasaAutoRefresh } from './server/services/nasaService.ts';
+import { startSpaceWeatherAutoRefresh } from './server/services/spaceWeatherService.ts';
+import { trackApiRequest, trackRateLimitHit } from './server/services/systemMetricsService.ts';
 
 dotenv.config();
 
@@ -19,10 +22,12 @@ const RATE_WINDOW_MS = 60 * 1000;
 const RATE_MAX_REQUESTS = 120;
 
 app.use('/api', (req, res, next) => {
+  trackApiRequest();
   const ip = req.ip || req.socket.remoteAddress || 'unknown';
   const now = Date.now();
   const timestamps = (rateBuckets.get(ip) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
   if (timestamps.length >= RATE_MAX_REQUESTS) {
+    trackRateLimitHit();
     res.status(429).json({
       error: 'Too many requests to Solar Sentinel API. Please retry in 60 seconds.',
     });
@@ -43,6 +48,7 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/solar', solarRouter);
 app.use('/api/model', modelRouter);
+app.use('/api', intelligenceRouter);
 
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
@@ -63,6 +69,7 @@ async function startServer() {
     console.log(`Solar Sentinel AI server running on http://0.0.0.0:${PORT}`);
     startNoaaAutoRefresh();
     startNasaAutoRefresh();
+    startSpaceWeatherAutoRefresh();
     startModelScoringScheduler();
   });
 }

@@ -7,10 +7,16 @@ import {
   Bell,
   Bookmark,
   BookmarkCheck,
+  Bot,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Cpu,
   Database,
+  Download,
+  ExternalLink,
   Flame,
+  Globe,
   Home,
   Image as ImageIcon,
   Info,
@@ -19,6 +25,7 @@ import {
   Mail,
   Menu,
   Moon,
+  Orbit,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -57,6 +64,7 @@ import {
   deleteSavedSolarEvent,
   deleteUserAlertRule,
   deleteUserNotification,
+  markAllNotificationsRead,
   recordAlertNotification,
   saveSolarEventBookmark,
   toggleUserAlertRule,
@@ -69,22 +77,32 @@ import { AboutSection } from './AboutSection';
 import { SunCoronaVisualizer } from './SunCoronaVisualizer';
 import { AuthPanel } from './AuthPanel';
 import { AdminMonitorSection } from './AdminMonitorSection';
+import { ImpactIntelligenceSection } from './ImpactIntelligenceSection';
+import { SatelliteRiskSection } from './SatelliteRiskSection';
+import { CopilotPanel } from './CopilotPanel';
+import { SunEarthVisualization } from './SunEarthVisualization';
 import type {
+  AlertEvaluateResponse,
   ModelHealthResponse,
   ModelHistoryEntry,
+  NasaFlareRecord,
   NasaFlaresApiResponse,
   NoaaXrayApiResponse,
   RiskLevel,
   SolarTelemetryResponse,
+  SpaceWeatherEnvironmentResponse,
 } from '../types/solar';
 
 export type DashboardTab =
   | 'overview'
   | 'live'
   | 'predictions'
+  | 'impact'
+  | 'satellite'
   | 'events'
   | 'analytics'
   | 'risk'
+  | 'copilot'
   | 'notifications'
   | 'profile'
   | 'settings'
@@ -95,6 +113,9 @@ interface CommandCenterLayoutProps {
   onSelectTab: (tab: DashboardTab) => void;
   onExitToLanding: () => void;
   telemetry: SolarTelemetryResponse | null;
+  spaceWeather?: SpaceWeatherEnvironmentResponse | null;
+  spaceWeatherLoading?: boolean;
+  onRefreshSpaceWeather?: () => void;
   xrayData?: NoaaXrayApiResponse | null;
   flaresData?: NasaFlaresApiResponse | null;
   modelHealth?: ModelHealthResponse | null;
@@ -122,9 +143,12 @@ const SIDEBAR_ITEMS: {
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'live', label: 'Live Solar Monitoring', icon: Activity },
   { id: 'predictions', label: 'AI Predictions', icon: Cpu },
+  { id: 'impact', label: 'Impact & Sun–Earth', icon: Globe },
+  { id: 'satellite', label: 'Satellite Risk', icon: Orbit },
   { id: 'events', label: 'Solar Events', icon: Flame },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'risk', label: 'Risk Intelligence', icon: ShieldAlert },
+  { id: 'copilot', label: 'AI Copilot', icon: Bot },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'profile', label: 'Profile', icon: User },
   { id: 'settings', label: 'Settings', icon: Settings },
@@ -169,6 +193,9 @@ export function CommandCenterLayout({
   onSelectTab,
   onExitToLanding,
   telemetry,
+  spaceWeather = null,
+  spaceWeatherLoading = false,
+  onRefreshSpaceWeather,
   xrayData = null,
   flaresData = null,
   modelHealth = null,
@@ -201,10 +228,13 @@ export function CommandCenterLayout({
   const shouldReduceMotion = useReducedMotion();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [copilotDrawerOpen, setCopilotDrawerOpen] = useState(false);
 
-  // Solar Events explorer filters
+  // Solar Events explorer filters, pagination & inspector
   const [eventsClassFilter, setEventsClassFilter] = useState<'ALL' | 'M+' | 'X' | 'C+'>('M+');
   const [eventsSearch, setEventsSearch] = useState('');
+  const [eventsPage, setEventsPage] = useState(1);
+  const [selectedEvent, setSelectedEvent] = useState<NasaFlareRecord | null>(null);
   const [eventBookmarkMsg, setEventBookmarkMsg] = useState<string | null>(null);
 
   // Alerts & Notifications state
@@ -213,6 +243,9 @@ export function CommandCenterLayout({
   const [ruleMinClass, setRuleMinClass] = useState<'C5' | 'M1' | 'M5' | 'X1'>('M1');
   const [ruleEmailNotify, setRuleEmailNotify] = useState(true);
   const [creatingRule, setCreatingRule] = useState(false);
+  const [runningAlertCheck, setRunningAlertCheck] = useState(false);
+  const [markingAllRead, setMarkingAllRead] = useState(false);
+  const [notifFilter, setNotifFilter] = useState<'all' | 'unread' | 'forecast' | 'observed_event'>('all');
   const [alertStatusMsg, setAlertStatusMsg] = useState<string | null>(null);
 
   // Profile & Settings form state
@@ -322,6 +355,27 @@ export function CommandCenterLayout({
     });
   }, [eventsSourceList, eventsClassFilter, eventsSearch]);
 
+  const EVENTS_PAGE_SIZE = 15;
+  const totalEventPages = Math.max(1, Math.ceil(filteredEvents.length / EVENTS_PAGE_SIZE));
+  const safeEventsPage = Math.min(eventsPage, totalEventPages);
+  const pagedEvents = useMemo(() => {
+    const start = (safeEventsPage - 1) * EVENTS_PAGE_SIZE;
+    return filteredEvents.slice(start, start + EVENTS_PAGE_SIZE);
+  }, [filteredEvents, safeEventsPage]);
+
+  useEffect(() => {
+    setEventsPage(1);
+  }, [eventsClassFilter, eventsSearch, flareDateRange?.startDate, flareDateRange?.endDate]);
+
+  const filteredNotifications = useMemo(() => {
+    return notifications.filter((n) => {
+      if (notifFilter === 'unread') return !n.acknowledged;
+      if (notifFilter === 'forecast') return n.eventType === 'forecast' || !n.eventType;
+      if (notifFilter === 'observed_event') return n.eventType === 'observed_event';
+      return true;
+    });
+  }, [notifications, notifFilter]);
+
   const overviewFluxData = useMemo(() => {
     return (telemetry?.fluxSeries24h ?? []).slice(-60).map((pt) => ({
       time: pt.timeTag.slice(11, 16),
@@ -376,41 +430,66 @@ export function CommandCenterLayout({
 
   const handleRunAlertCheck = async () => {
     if (!user || !user.emailVerified || !telemetry) return;
-    const probPct = telemetry.prediction.predictedProbability24h * 100;
-    const currentRisk = telemetry.prediction.riskLevel;
-    const windowKey = telemetry.fetchedAt.slice(0, 13);
-    const matched = alerts.filter((a) => a.active && probPct >= a.probabilityThreshold);
-    if (matched.length === 0) {
-      await recordAlertNotification(user.uid, {
-        alertId: 'manual_check',
-        alertName: 'Live Threshold Evaluation',
-        dedupeKey: `manual_${windowKey}`,
-        riskLevel: currentRisk,
-        probabilityPct: probPct,
-        channel: emailNotificationsEnabled ? 'email' : 'dashboard',
-        message: `Checked live 24h probability (${probPct.toFixed(1)}%, ${currentRisk}). No active rule thresholds exceeded.`,
+    setRunningAlertCheck(true);
+    setAlertStatusMsg(null);
+    try {
+      const res = await fetch('/api/alerts/evaluate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rules: alerts,
+          emailNotificationsEnabled,
+          includeManualFallback: true,
+        }),
       });
-      setAlertStatusMsg('Verification check logged to Notification History.');
-      return;
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || `Alert evaluation failed (HTTP ${res.status})`);
+      }
+      const evaluated = (await res.json()) as AlertEvaluateResponse;
+      let dispatchedCount = 0;
+      for (const candidate of evaluated.candidates) {
+        const id = await recordAlertNotification(user.uid, {
+          alertId: candidate.alertId,
+          alertName: candidate.alertName,
+          dedupeKey: candidate.dedupeKey,
+          eventType: candidate.eventType,
+          sourceTimestamp: candidate.sourceTimestamp,
+          riskLevel: candidate.riskLevel,
+          probabilityPct: candidate.probabilityPct,
+          channel: candidate.channel,
+          message: candidate.message,
+        });
+        if (id) dispatchedCount++;
+      }
+
+      setAlertStatusMsg(
+        dispatchedCount > 0
+          ? `Dispatched ${dispatchedCount} new alert(s) to Firestore Dispatch History (${evaluated.summary}).`
+          : `All matching forecast rules and observed events are already deduplicated for this window (${evaluated.summary}).`
+      );
+    } catch (err) {
+      setAlertStatusMsg(
+        err instanceof Error ? err.message : 'Unable to evaluate alert thresholds.'
+      );
+    } finally {
+      setRunningAlertCheck(false);
     }
-    let sentCount = 0;
-    for (const r of matched) {
-      const id = await recordAlertNotification(user.uid, {
-        alertId: r.id,
-        alertName: r.name,
-        dedupeKey: `rule_${r.id}_${windowKey}`,
-        riskLevel: currentRisk,
-        probabilityPct: probPct,
-        channel: r.emailNotify && emailNotificationsEnabled ? 'email' : 'dashboard',
-        message: `Alert "${r.name}" triggered at ${probPct.toFixed(1)}% (threshold ${r.probabilityThreshold}%).`,
-      });
-      if (id) sentCount++;
+  };
+
+  const handleMarkAllNotificationsRead = async () => {
+    if (!user || !user.emailVerified) return;
+    const unreadIds = notifications.filter((n) => !n.acknowledged).map((n) => n.id);
+    if (unreadIds.length === 0) return;
+    setMarkingAllRead(true);
+    try {
+      await markAllNotificationsRead(user.uid, unreadIds);
+      setAlertStatusMsg(`Marked ${unreadIds.length} notification(s) as read.`);
+    } catch (err) {
+      setAlertStatusMsg(err instanceof Error ? err.message : 'Failed to mark notifications read.');
+    } finally {
+      setMarkingAllRead(false);
     }
-    setAlertStatusMsg(
-      sentCount > 0
-        ? `Dispatched ${sentCount} new alert(s).`
-        : 'Matching rules already alerted for this hourly forecast window.'
-    );
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -657,6 +736,15 @@ export function CommandCenterLayout({
                 </span>
               </span>
             )}
+
+            <button
+              type="button"
+              onClick={() => setCopilotDrawerOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#37BFFF]/45 bg-[#37BFFF]/10 text-xs font-semibold text-sky-700 dark:text-[#37BFFF] hover:bg-[#37BFFF]/20 transition-colors cursor-pointer"
+            >
+              <Bot className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Ask Copilot</span>
+            </button>
 
             <button
               type="button"
@@ -1134,6 +1222,37 @@ export function CommandCenterLayout({
                       </div>
                     </div>
                   </div>
+
+                  {/* Interactive Sun-Earth Coupling Overview */}
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="font-display text-base font-semibold">
+                          Live Sun–Earth Space Weather Coupling
+                        </h3>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          Conceptual visualization grounded in live NOAA GOES X-ray, L1 solar wind/IMF, and planetary Kp feeds
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3 text-xs font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => handleSelectSidebar('impact')}
+                          className="text-[#FF7518] hover:underline cursor-pointer"
+                        >
+                          Impact Intelligence →
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectSidebar('satellite')}
+                          className="text-[#37BFFF] hover:underline cursor-pointer"
+                        >
+                          Satellite Risk →
+                        </button>
+                      </div>
+                    </div>
+                    <SunEarthVisualization telemetry={telemetry} spaceWeather={spaceWeather} />
+                  </div>
                 </div>
               )}
 
@@ -1242,6 +1361,19 @@ export function CommandCenterLayout({
                           </button>
                         ))}
                       </div>
+                      <a
+                        href={`/api/solar/events.csv?${new URLSearchParams({
+                          startDate: flareDateRange?.startDate ?? '',
+                          endDate: flareDateRange?.endDate ?? '',
+                          classFilter: eventsClassFilter,
+                          ...(eventsSearch.trim() ? { q: eventsSearch.trim() } : {}),
+                        }).toString()}`}
+                        download
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1026] text-xs font-semibold hover:border-[#37BFFF] transition-colors"
+                      >
+                        <Download className="w-3.5 h-3.5 text-[#37BFFF]" />
+                        CSV
+                      </a>
                     </div>
                   </div>
 
@@ -1273,8 +1405,91 @@ export function CommandCenterLayout({
                     </div>
                   )}
 
+                  {/* Click-to-Inspect Event Detail Drawer Card */}
+                  {selectedEvent && (
+                    <div className="bg-white dark:bg-[#0B1026] border border-[#FF7518]/50 rounded-xl p-5 space-y-4">
+                      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+                        <div>
+                          <div className="text-[11px] font-mono uppercase tracking-wider text-[#FF7518]">
+                            Solar Event Detail Inspector · {selectedEvent.id}
+                          </div>
+                          <h3 className="font-display text-lg font-semibold mt-0.5">
+                            Class {selectedEvent.classType} Solar Flare ({selectedEvent.source})
+                          </h3>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {selectedEvent.link && (
+                            <a
+                              href={selectedEvent.link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold text-[#37BFFF] hover:border-[#37BFFF]"
+                            >
+                              NASA Reference
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setSelectedEvent(null)}
+                            aria-label="Close event inspector"
+                            className="p-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-400 hover:text-white cursor-pointer"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
+                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800">
+                          <div className="text-[11px] text-slate-500">Begin UTC</div>
+                          <div className="mt-0.5 font-semibold">{selectedEvent.beginTime.slice(0, 19).replace('T', ' ')}</div>
+                        </div>
+                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800">
+                          <div className="text-[11px] text-slate-500">Peak UTC</div>
+                          <div className="mt-0.5 font-semibold">
+                            {selectedEvent.peakTime ? selectedEvent.peakTime.slice(0, 19).replace('T', ' ') : 'N/A'}
+                          </div>
+                        </div>
+                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800">
+                          <div className="text-[11px] text-slate-500">End UTC</div>
+                          <div className="mt-0.5 font-semibold">
+                            {selectedEvent.endTime ? selectedEvent.endTime.slice(0, 19).replace('T', ' ') : 'N/A'}
+                          </div>
+                        </div>
+                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800">
+                          <div className="text-[11px] text-slate-500">Peak Flux</div>
+                          <div className="mt-0.5 font-semibold text-[#FFC857]">
+                            {selectedEvent.peakFluxWm2 !== null ? `${selectedEvent.peakFluxWm2.toExponential(2)} W/m²` : 'N/A'}
+                          </div>
+                        </div>
+                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800">
+                          <div className="text-[11px] text-slate-500">Active Region</div>
+                          <div className="mt-0.5 font-semibold">
+                            {selectedEvent.activeRegionNum ? `AR ${selectedEvent.activeRegionNum}` : 'N/A'}
+                          </div>
+                        </div>
+                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800">
+                          <div className="text-[11px] text-slate-500">Disk Location</div>
+                          <div className="mt-0.5 font-semibold">{selectedEvent.sourceLocation || 'N/A'}</div>
+                        </div>
+                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 col-span-2">
+                          <div className="text-[11px] text-slate-500">Current L1 / Kp Context (Live Telemetry)</div>
+                          <div className="mt-0.5 font-semibold">
+                            {spaceWeather?.current
+                              ? `Kp ${spaceWeather.current.kpIndex !== null ? spaceWeather.current.kpIndex.toFixed(1) : 'N/A'} · Wind ${spaceWeather.current.protonSpeedKms !== null ? Math.round(spaceWeather.current.protonSpeedKms) + ' km/s' : 'N/A'} · G${spaceWeather.current.gScaleCurrent}`
+                              : 'Syncing space weather context...'}
+                          </div>
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Missing fields are explicitly marked N/A when omitted by upstream NASA DONKI or NOAA catalogs. Live L1 wind and Kp readings reflect current conditions rather than archival event-time magnetospheric states.
+                      </p>
+                    </div>
+                  )}
+
                   <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-                    <div className="overflow-x-auto max-h-[480px] overflow-y-auto">
+                    <div className="overflow-x-auto max-h-[520px] overflow-y-auto">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead className="sticky top-0 bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 font-mono text-slate-500 dark:text-slate-400">
                           <tr>
@@ -1285,7 +1500,7 @@ export function CommandCenterLayout({
                             <th className="py-3 px-4 text-right">Region</th>
                             <th className="py-3 px-4">Location</th>
                             <th className="py-3 px-4">Source</th>
-                            <th className="py-3 px-4 text-right">Save</th>
+                            <th className="py-3 px-4 text-right">Actions</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 font-mono tabular-nums">
@@ -1295,20 +1510,29 @@ export function CommandCenterLayout({
                                 Fetching flare records for selected dates...
                               </td>
                             </tr>
-                          ) : filteredEvents.length === 0 ? (
+                          ) : pagedEvents.length === 0 ? (
                             <tr>
                               <td colSpan={8} className="py-10 text-center text-slate-400 font-sans">
                                 No solar flare events match your selected date range and filter criteria.
                               </td>
                             </tr>
                           ) : (
-                            filteredEvents.map((ev) => {
+                            pagedEvents.map((ev) => {
                               const isBookmarked = savedEventIds.has(ev.id);
+                              const isSelected = selectedEvent?.id === ev.id;
                               return (
-                                <tr key={ev.id} className="hover:bg-slate-50 dark:hover:bg-[#111836]/60">
+                                <tr
+                                  key={ev.id}
+                                  onClick={() => setSelectedEvent(ev)}
+                                  className={`cursor-pointer transition-colors ${
+                                    isSelected
+                                      ? 'bg-[#FF7518]/10'
+                                      : 'hover:bg-slate-50 dark:hover:bg-[#111836]/60'
+                                  }`}
+                                >
                                   <td className="py-2.5 px-4">{ev.beginTime.slice(0, 16).replace('T', ' ')}</td>
                                   <td className="py-2.5 px-4">
-                                    {ev.peakTime ? ev.peakTime.slice(0, 16).replace('T', ' ') : '—'}
+                                    {ev.peakTime ? ev.peakTime.slice(0, 16).replace('T', ' ') : 'N/A'}
                                   </td>
                                   <td
                                     className={`py-2.5 px-4 font-semibold ${
@@ -1327,14 +1551,17 @@ export function CommandCenterLayout({
                                     {ev.peakFluxWm2 !== null ? ev.peakFluxWm2.toExponential(2) : 'N/A'}
                                   </td>
                                   <td className="py-2.5 px-4 text-right">
-                                    {ev.activeRegionNum ? `AR ${ev.activeRegionNum}` : '—'}
+                                    {ev.activeRegionNum ? `AR ${ev.activeRegionNum}` : 'N/A'}
                                   </td>
-                                  <td className="py-2.5 px-4">{ev.sourceLocation || '—'}</td>
+                                  <td className="py-2.5 px-4">{ev.sourceLocation || 'N/A'}</td>
                                   <td className="py-2.5 px-4 font-sans text-slate-500 dark:text-slate-400">{ev.source}</td>
                                   <td className="py-2.5 px-4 text-right">
                                     <button
                                       type="button"
-                                      onClick={() => handleBookmarkEvent(ev)}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        void handleBookmarkEvent(ev);
+                                      }}
                                       title={isBookmarked ? 'Saved to profile' : 'Bookmark flare event'}
                                       className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-sans cursor-pointer ${
                                         isBookmarked
@@ -1357,6 +1584,40 @@ export function CommandCenterLayout({
                         </tbody>
                       </table>
                     </div>
+
+                    {/* Pagination Controls */}
+                    {filteredEvents.length > EVENTS_PAGE_SIZE && (
+                      <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs font-mono">
+                        <span className="text-slate-500">
+                          Showing {(safeEventsPage - 1) * EVENTS_PAGE_SIZE + 1}–
+                          {Math.min(safeEventsPage * EVENTS_PAGE_SIZE, filteredEvents.length)} of{' '}
+                          {filteredEvents.length} events
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={safeEventsPage <= 1}
+                            onClick={() => setEventsPage((p) => Math.max(1, p - 1))}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-300 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                          >
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                            Prev
+                          </button>
+                          <span>
+                            {safeEventsPage} / {totalEventPages}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={safeEventsPage >= totalEventPages}
+                            onClick={() => setEventsPage((p) => Math.min(totalEventPages, p + 1))}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-300 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+                          >
+                            Next
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Active Disk Regions Table */}
@@ -1415,8 +1676,35 @@ export function CommandCenterLayout({
               {activeTab === 'analytics' && (
                 <AnalyticsSection
                   data={telemetry}
+                  modelHistory={modelHistory}
                   onRequireSignIn={() => handleSelectSidebar('profile')}
                 />
+              )}
+
+              {/* NEW TAB: IMPACT & SUN-EARTH */}
+              {activeTab === 'impact' && (
+                <ImpactIntelligenceSection
+                  telemetry={telemetry}
+                  spaceWeather={spaceWeather}
+                  loading={spaceWeatherLoading}
+                  onRefresh={() => onRefreshSpaceWeather?.()}
+                />
+              )}
+
+              {/* NEW TAB: SATELLITE RISK */}
+              {activeTab === 'satellite' && (
+                <SatelliteRiskSection
+                  spaceWeather={spaceWeather}
+                  loading={spaceWeatherLoading}
+                  onRefresh={() => onRefreshSpaceWeather?.()}
+                />
+              )}
+
+              {/* NEW TAB: AI COPILOT */}
+              {activeTab === 'copilot' && (
+                <div className="max-w-[1060px] mx-auto px-4 sm:px-6 py-8">
+                  <CopilotPanel telemetry={telemetry} spaceWeather={spaceWeather} />
+                </div>
               )}
 
               {/* TAB 6: RISK INTELLIGENCE */}
@@ -1609,24 +1897,40 @@ export function CommandCenterLayout({
 
               {/* TAB 7: NOTIFICATIONS */}
               {activeTab === 'notifications' && (
-                <div className="max-w-[1100px] mx-auto px-4 sm:px-6 py-8 space-y-6">
+                <div className="max-w-[1140px] mx-auto px-4 sm:px-6 py-8 space-y-6">
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
                     <div>
                       <p className="text-xs font-mono uppercase tracking-wider text-[#FF7518]">
-                        Threshold Alert Rules &amp; Dispatch History
+                        Intelligent Threshold &amp; Observed Event Engine
                       </p>
                       <h2 className="font-display text-2xl font-semibold">
                         Notifications &amp; Early Warning Rules
                       </h2>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        Separates AI 24-hour Forecast Alerts from Observed Solar Flare / Kp Storm Events with deterministic deduplication.
+                      </p>
                     </div>
                     {isVerifiedSession && (
-                      <button
-                        type="button"
-                        onClick={handleRunAlertCheck}
-                        className="px-4 py-2 rounded-lg bg-gradient-to-r from-[#FF7518] to-[#FFC857] text-[#03040A] text-xs font-semibold cursor-pointer"
-                      >
-                        Run Live Threshold Check
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {unreadCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={handleMarkAllNotificationsRead}
+                            disabled={markingAllRead}
+                            className="px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:border-[#37BFFF] cursor-pointer"
+                          >
+                            {markingAllRead ? 'Updating...' : `Mark All Read (${unreadCount})`}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={handleRunAlertCheck}
+                          disabled={runningAlertCheck}
+                          className="px-4 py-2 rounded-lg bg-gradient-to-r from-[#FF7518] to-[#FFC857] text-[#03040A] text-xs font-semibold cursor-pointer disabled:opacity-60"
+                        >
+                          {runningAlertCheck ? 'Evaluating Feeds...' : 'Evaluate Forecasts & Events'}
+                        </button>
+                      </div>
                     )}
                   </div>
 
@@ -1701,8 +2005,11 @@ export function CommandCenterLayout({
                               checked={ruleEmailNotify}
                               onChange={(e) => setRuleEmailNotify(e.target.checked)}
                             />
-                            Send optional email alerts when enabled
+                            Prefer email notification channel when enabled
                           </label>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Email preference saved in Firestore; no external SMTP delivery server is configured in this preview—alerts are recorded directly to your Dispatch History.
+                          </p>
                           <button
                             type="submit"
                             disabled={creatingRule}
@@ -1748,48 +2055,106 @@ export function CommandCenterLayout({
                       </div>
 
                       <div className="lg:col-span-7 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
-                        <h3 className="font-display text-base font-semibold">
-                          Notification Dispatch History
-                        </h3>
-                        {notifications.length === 0 ? (
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <h3 className="font-display text-base font-semibold">
+                            Notification Dispatch History ({filteredNotifications.length})
+                          </h3>
+                          <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 text-[11px] font-mono">
+                            {(
+                              [
+                                { id: 'all', label: 'All' },
+                                { id: 'unread', label: 'Unread' },
+                                { id: 'forecast', label: 'Forecasts' },
+                                { id: 'observed_event', label: 'Observed' },
+                              ] as const
+                            ).map((tab) => (
+                              <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() => setNotifFilter(tab.id)}
+                                className={`px-2 py-1 rounded cursor-pointer ${
+                                  notifFilter === tab.id
+                                    ? 'bg-[#FF7518] text-[#03040A] font-semibold'
+                                    : 'text-slate-500 dark:text-slate-300'
+                                }`}
+                              >
+                                {tab.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {filteredNotifications.length === 0 ? (
                           <div className="py-12 text-center text-xs text-slate-400">
-                            No notifications triggered yet.
+                            No notifications match this filter.
                           </div>
                         ) : (
                           <div className="space-y-3">
-                            {notifications.map((n) => (
-                              <div
-                                key={n.id}
-                                className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 space-y-1.5"
-                              >
-                                <div className="flex items-center justify-between text-xs">
-                                  <span className="font-semibold">{n.alertName}</span>
-                                  <span className="font-mono text-[#FF7518]">
-                                    {n.riskLevel} · {n.probabilityPct.toFixed(1)}% · {n.channel}
-                                  </span>
+                            {filteredNotifications.map((n) => {
+                              const isObserved = n.eventType === 'observed_event';
+                              const isManual = n.eventType === 'manual_check';
+                              return (
+                                <div
+                                  key={n.id}
+                                  className={`p-3.5 rounded-lg border space-y-1.5 ${
+                                    !n.acknowledged
+                                      ? 'border-[#FF7518]/45 bg-[#FF7518]/5'
+                                      : 'border-slate-200 dark:border-slate-800'
+                                  }`}
+                                >
+                                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                    <div className="flex items-center gap-2">
+                                      <span
+                                        className={`px-1.5 py-0.5 rounded text-[10px] font-mono uppercase border ${
+                                          isObserved
+                                            ? 'bg-rose-500/15 text-rose-400 border-rose-500/35'
+                                            : isManual
+                                              ? 'bg-slate-500/15 text-slate-400 border-slate-500/35'
+                                              : 'bg-[#37BFFF]/15 text-[#37BFFF] border-[#37BFFF]/35'
+                                        }`}
+                                      >
+                                        {isObserved
+                                          ? 'Observed Event'
+                                          : isManual
+                                            ? 'Manual Check'
+                                            : 'Forecast Alert'}
+                                      </span>
+                                      <span className="font-semibold">{n.alertName}</span>
+                                    </div>
+                                    <span className="font-mono text-[#FF7518]">
+                                      {n.riskLevel} · {n.probabilityPct.toFixed(1)}% · {n.channel}
+                                    </span>
+                                  </div>
+                                  <p className="text-xs text-slate-600 dark:text-slate-300">{n.message}</p>
+                                  <div className="flex items-center justify-between gap-3 text-[11px]">
+                                    <span className="font-mono text-slate-400">
+                                      {n.sourceTimestamp
+                                        ? `Source UTC: ${n.sourceTimestamp.slice(0, 19).replace('T', ' ')}`
+                                        : ''}
+                                    </span>
+                                    <div className="flex items-center gap-3">
+                                      {!n.acknowledged && (
+                                        <button
+                                          type="button"
+                                          onClick={() => acknowledgeUserNotification(user.uid, n.id)}
+                                          className="inline-flex items-center gap-1 text-emerald-500 cursor-pointer"
+                                        >
+                                          <Check className="w-3 h-3" />
+                                          Acknowledge
+                                        </button>
+                                      )}
+                                      <button
+                                        type="button"
+                                        onClick={() => deleteUserNotification(user.uid, n.id)}
+                                        className="text-slate-400 hover:text-rose-500 cursor-pointer"
+                                      >
+                                        Delete
+                                      </button>
+                                    </div>
+                                  </div>
                                 </div>
-                                <p className="text-xs text-slate-600 dark:text-slate-300">{n.message}</p>
-                                <div className="flex justify-end gap-3 text-[11px]">
-                                  {!n.acknowledged && (
-                                    <button
-                                      type="button"
-                                      onClick={() => acknowledgeUserNotification(user.uid, n.id)}
-                                      className="inline-flex items-center gap-1 text-emerald-500 cursor-pointer"
-                                    >
-                                      <Check className="w-3 h-3" />
-                                      Acknowledge
-                                    </button>
-                                  )}
-                                  <button
-                                    type="button"
-                                    onClick={() => deleteUserNotification(user.uid, n.id)}
-                                    className="text-slate-400 hover:text-rose-500 cursor-pointer"
-                                  >
-                                    Delete
-                                  </button>
-                                </div>
-                              </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         )}
                       </div>
@@ -2225,6 +2590,46 @@ export function CommandCenterLayout({
           </AnimatePresence>
         </main>
       </div>
+
+      {/* Quick Slide-Over Solar Intelligence Copilot Drawer */}
+      {copilotDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <div
+            className="fixed inset-0 bg-black/65 backdrop-blur-xs"
+            onClick={() => setCopilotDrawerOpen(false)}
+          />
+          <div className="relative z-10 w-full max-w-[460px] h-full bg-[#050816] border-l border-slate-800 p-4 flex flex-col">
+            <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
+              <div className="text-xs font-mono uppercase tracking-wider text-[#37BFFF]">
+                Quick Copilot Panel
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCopilotDrawerOpen(false);
+                    handleSelectSidebar('copilot');
+                  }}
+                  className="text-xs text-[#FFC857] hover:underline cursor-pointer"
+                >
+                  Full View →
+                </button>
+                <button
+                  type="button"
+                  aria-label="Close Copilot drawer"
+                  onClick={() => setCopilotDrawerOpen(false)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 min-h-0">
+              <CopilotPanel telemetry={telemetry} spaceWeather={spaceWeather} compact />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

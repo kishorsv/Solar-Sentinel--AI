@@ -204,6 +204,15 @@
           "type": "string",
           "maxLength": 128
         },
+        "eventType": {
+          "type": "string",
+          "enum": ["forecast", "observed_event", "manual_check"],
+          "maxLength": 24
+        },
+        "sourceTimestamp": {
+          "type": "string",
+          "maxLength": 64
+        },
         "riskLevel": {
           "type": "string",
           "enum": ["Low", "Moderate", "High", "Critical"],
@@ -241,6 +250,33 @@
         "acknowledged",
         "createdAt"
       ]
+    },
+    "OperatorRosterEntry": {
+      "title": "OperatorRosterEntry",
+      "description": "Minimal non-PII operator registration record for privacy-safe admin user counting.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountStatus": {
+          "type": "string",
+          "enum": ["active", "suspended"],
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "accountStatus", "createdAt", "lastLoginAt"]
     },
     "SavedPredictionSnapshot": {
       "title": "SavedPredictionSnapshot",
@@ -726,6 +762,12 @@
         "$ref": "#/entities/SystemStatusRecord"
       },
       "description": "Admin-only system ingestion and prediction service health logs."
+    },
+    "/operator_roster/{userId}": {
+      "schema": {
+        "$ref": "#/entities/OperatorRosterEntry"
+      },
+      "description": "Minimal non-PII operator roster enabling admin user count visibility without exposing private profile data."
     }
   }
 }

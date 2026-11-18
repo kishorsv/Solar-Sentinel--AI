@@ -109,19 +109,30 @@ service cloud.firestore {
           'probabilityPct', 'channel', 'message', 'acknowledged', 'createdAt'
         ])
         && data.keys().hasOnly([
-          'uid', 'alertId', 'alertName', 'dedupeKey', 'riskLevel',
+          'uid', 'alertId', 'alertName', 'dedupeKey', 'eventType', 'sourceTimestamp', 'riskLevel',
           'probabilityPct', 'channel', 'message', 'acknowledged', 'createdAt'
         ])
         && data.uid is string && data.uid == userId && data.uid == request.auth.uid && isValidId(data.uid)
         && data.alertId is string && isValidId(data.alertId)
         && data.alertName is string && data.alertName.size() >= 1 && data.alertName.size() <= 80
         && (!('dedupeKey' in data) || (data.dedupeKey is string && data.dedupeKey.size() <= 128))
+        && (!('eventType' in data) || (data.eventType is string && data.eventType.size() <= 24 && data.eventType in ['forecast', 'observed_event', 'manual_check']))
+        && (!('sourceTimestamp' in data) || (data.sourceTimestamp is string && data.sourceTimestamp.size() <= 64))
         && data.riskLevel is string && data.riskLevel.size() <= 16 && data.riskLevel in ['Low', 'Moderate', 'High', 'Critical']
         && data.probabilityPct is number && data.probabilityPct >= 0 && data.probabilityPct <= 100
         && data.channel is string && data.channel.size() <= 16 && data.channel in ['email', 'dashboard']
         && data.message is string && data.message.size() >= 1 && data.message.size() <= 300
         && data.acknowledged is bool
         && data.createdAt is timestamp;
+    }
+
+    function isValidOperatorRosterEntry(data, userId) {
+      return data.keys().hasAll(['uid', 'accountStatus', 'createdAt', 'lastLoginAt'])
+        && data.keys().hasOnly(['uid', 'accountStatus', 'createdAt', 'lastLoginAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.accountStatus is string && data.accountStatus.size() <= 16 && data.accountStatus in ['active', 'suspended']
+        && data.createdAt is timestamp
+        && data.lastLoginAt is timestamp;
     }
 
     function isValidSavedSnapshot(data, userId) {
@@ -480,6 +491,28 @@ service cloud.firestore {
         'ingestionRecordCount', 'note', 'updatedByUid', 'lastCheckedAt'
       ]);
       allow delete: if isAdmin() && isValidId(statusId);
+    }
+
+    // Minimal non-PII operator registration entry (no email/name; Admin can count operators safely)
+    match /operator_roster/{userId} {
+      allow get: if isOwner(userId) || (isAdmin() && isValidId(userId));
+      allow list: if isAdmin() && resource.data.accountStatus in ['active', 'suspended'];
+
+      allow create: if isOwner(userId)
+        && isValidOperatorRosterEntry(incoming(), userId)
+        && incoming().accountStatus == 'active'
+        && incoming().createdAt == request.time
+        && incoming().lastLoginAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidOperatorRosterEntry(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().accountStatus == existing().accountStatus
+        && incoming().lastLoginAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['lastLoginAt']);
+
+      allow delete: if isOwner(userId);
     }
   }
 }

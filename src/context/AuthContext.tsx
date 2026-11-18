@@ -79,6 +79,10 @@ function mapFirebaseAuthError(err: unknown): string {
       return 'For security, please sign out and sign back in recently before deleting your account.';
     case 'auth/popup-closed-by-user':
       return 'Google sign-in window was closed before completing authentication.';
+    case 'auth/popup-blocked':
+      return 'Sign-in popup was blocked by your browser. Allow popups for this preview window and retry.';
+    case 'auth/unauthorized-domain':
+      return 'This domain is not yet listed under Firebase Console → Authentication → Settings → Authorized domains.';
     default:
       return err instanceof Error ? err.message : 'Authentication failed.';
   }
@@ -86,6 +90,7 @@ function mapFirebaseAuthError(err: unknown): string {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [sessionTick, setSessionTick] = useState(0);
   const [authReady, setAuthReady] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
@@ -256,7 +261,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       unsubLegacyReports();
       unsubSavedEvents();
     };
-  }, [authReady, user]);
+  }, [authReady, user, sessionTick]);
 
   const signInWithGoogle = async () => {
     setAuthError(null);
@@ -334,11 +339,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await auth.currentUser.reload();
       const reloaded = auth.currentUser;
-      setUser({ ...reloaded } as User);
       if (reloaded.emailVerified) {
+        await reloaded.getIdToken(true);
         await ensureUserProfile(reloaded);
+        let hasAdminDoc = false;
+        try {
+          const adminSnap = await getDoc(doc(db, 'admins', reloaded.uid));
+          hasAdminDoc = adminSnap.exists();
+        } catch {
+          hasAdminDoc = false;
+        }
+        setIsAdmin(hasAdminDoc || reloaded.email === BOOTSTRAP_ADMIN_EMAIL);
+        setUser(reloaded);
+        setSessionTick((t) => t + 1);
         setAuthNotice('Email verified! Full Firestore synchronization is now active.');
       } else {
+        setUser(reloaded);
+        setSessionTick((t) => t + 1);
         setAuthNotice('Email is still unverified. Please confirm the link in your inbox.');
       }
     } catch (err) {

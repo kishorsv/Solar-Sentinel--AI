@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { BookmarkPlus, Check, Download, FileJson } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { BookmarkPlus, Check, Download, FileJson, Filter, RotateCcw } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -17,21 +17,90 @@ import {
 } from 'recharts';
 import { useAuth } from '../context/AuthContext';
 import { savePredictionSnapshot } from '../lib/firestoreStore';
-import type { SolarTelemetryResponse } from '../types/solar';
+import type { ModelHistoryEntry, SolarTelemetryResponse } from '../types/solar';
 
 interface AnalyticsSectionProps {
   data: SolarTelemetryResponse | null;
+  modelHistory?: ModelHistoryEntry[];
   onRequireSignIn: () => void;
 }
 
-export function AnalyticsSection({ data, onRequireSignIn }: AnalyticsSectionProps) {
+type ProbFilterMode = 'ALL' | 'LOW' | 'ELEVATED' | 'HIGH';
+type ModelViewMode = 'holdout' | 'live_log';
+
+export function AnalyticsSection({
+  data,
+  modelHistory = [],
+  onRequireSignIn,
+}: AnalyticsSectionProps) {
   const { user } = useAuth();
   const [savingSnapshot, setSavingSnapshot] = useState(false);
   const [snapshotSavedMsg, setSnapshotSavedMsg] = useState<string | null>(null);
 
-  if (!data) return null;
+  // Prediction Accuracy Observatory interactive filters
+  const [modelViewMode, setModelViewMode] = useState<ModelViewMode>('holdout');
+  const [probFilter, setProbFilter] = useState<ProbFilterMode>('ALL');
+  const [startFilter, setStartFilter] = useState('');
+  const [endFilter, setEndFilter] = useState('');
+  const [historyPage, setHistoryPage] = useState(1);
 
-  const { evaluation, prediction, currentFlux } = data;
+  const evaluation = data?.evaluation;
+  const prediction = data?.prediction;
+  const currentFlux = data?.currentFlux;
+
+  const filteredBacktest = useMemo(() => {
+    const raw = evaluation?.backtestTimeline ?? [];
+    return raw.filter((pt) => {
+      const dateStr = pt.timestamp.slice(0, 10);
+      if (startFilter && dateStr < startFilter) return false;
+      if (endFilter && dateStr > endFilter) return false;
+      const pct = pt.aiProbability * 100;
+      if (probFilter === 'LOW' && pct >= 15) return false;
+      if (probFilter === 'ELEVATED' && pct < 35) return false;
+      if (probFilter === 'HIGH' && pct < 50) return false;
+      return true;
+    });
+  }, [evaluation?.backtestTimeline, startFilter, endFilter, probFilter]);
+
+  const filteredStats = useMemo(() => {
+    const n = filteredBacktest.length;
+    if (n === 0 || !evaluation) return null;
+    const threshold = evaluation.aiMetrics.threshold;
+    let brierAi = 0;
+    let brierPers = 0;
+    let positives = 0;
+    let tp = 0;
+    let fp = 0;
+    let tn = 0;
+    let fn = 0;
+    for (const pt of filteredBacktest) {
+      const y = pt.actualMPlusNext24h;
+      positives += y;
+      brierAi += Math.pow(pt.aiProbability - y, 2);
+      brierPers += Math.pow(pt.persistenceProbability - y, 2);
+      const predPos = pt.aiProbability >= threshold;
+      if (predPos && y === 1) tp++;
+      else if (predPos && y === 0) fp++;
+      else if (!predPos && y === 0) tn++;
+      else fn++;
+    }
+    const fpr = fp + tn > 0 ? fp / (fp + tn) : 0;
+    const tpr = tp + fn > 0 ? tp / (tp + fn) : 0;
+    return {
+      count: n,
+      positiveRate: positives / n,
+      brierAi: brierAi / n,
+      brierPers: brierPers / n,
+      tss: tpr - fpr,
+      tp,
+      fp,
+      tn,
+      fn,
+    };
+  }, [filteredBacktest, evaluation]);
+
+  if (!data || !evaluation || !prediction || !currentFlux) return null;
+
   const aiM = evaluation.aiMetrics;
   const persM = evaluation.persistenceMetrics;
 
@@ -42,7 +111,7 @@ export function AnalyticsSection({ data, onRequireSignIn }: AnalyticsSectionProp
     idealPct: Number((bin.binMidpoint * 100).toFixed(1)),
   }));
 
-  const backtestChartData = evaluation.backtestTimeline.map((pt) => ({
+  const backtestChartData = filteredBacktest.map((pt) => ({
     label: `${pt.timestamp.slice(5, 10)} ${pt.timestamp.slice(11, 16)}`,
     aiPct: Number((pt.aiProbability * 100).toFixed(1)),
     persPct: Number((pt.persistenceProbability * 100).toFixed(1)),
@@ -51,12 +120,19 @@ export function AnalyticsSection({ data, onRequireSignIn }: AnalyticsSectionProp
     cCountPast24h: pt.cCountPast24h,
   }));
 
+  const PAGE_SIZE = 10;
+  const activeHistoryRows = modelViewMode === 'holdout' ? [...filteredBacktest].reverse() : modelHistory;
+  const totalPages = Math.max(1, Math.ceil(activeHistoryRows.length / PAGE_SIZE));
+  const safePage = Math.min(historyPage, totalPages);
+  const pagedRows = activeHistoryRows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
   const handleDownloadJson = () => {
     const payload = {
       exportedAt: new Date().toISOString(),
       currentFlux,
       prediction,
       evaluation,
+      filteredEvaluation: filteredStats,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -95,19 +171,29 @@ export function AnalyticsSection({ data, onRequireSignIn }: AnalyticsSectionProp
     }
   };
 
+  const resetFilters = () => {
+    setStartFilter('');
+    setEndFilter('');
+    setProbFilter('ALL');
+    setModelViewMode('holdout');
+    setHistoryPage(1);
+  };
+
   return (
     <section id="analytics" className="max-w-[1320px] mx-auto px-4 sm:px-6 py-10 space-y-8">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-slate-200 dark:border-slate-800/80 pb-6">
         <div className="space-y-2 max-w-2xl">
           <p className="text-xs font-mono uppercase tracking-wider text-[#FF7518]">
-            Out-of-Time Scientific Verification
+            Prediction Accuracy Observatory · Out-of-Time Verification
           </p>
           <h2 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-[#F5F7FF] tracking-tight">
             Model Performance &amp; Historical Analytics
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
             Strict chronological evaluation ({evaluation.trainSamples.toLocaleString()} train /{' '}
-            {evaluation.splits ? `${evaluation.splits.embargoHours}h embargo / ${evaluation.splits.validationSamples.toLocaleString()} validation / ${evaluation.splits.embargoHours}h embargo / ` : '24h embargo / '}
+            {evaluation.splits
+              ? `${evaluation.splits.embargoHours}h embargo / ${evaluation.splits.validationSamples.toLocaleString()} validation / ${evaluation.splits.embargoHours}h embargo / `
+              : '24h embargo / '}
             {evaluation.testSamples.toLocaleString()} untouched holdout test windows) on multi-year NOAA NGDC GOES data.
           </p>
         </div>
@@ -150,15 +236,116 @@ export function AnalyticsSection({ data, onRequireSignIn }: AnalyticsSectionProp
         </div>
       </div>
 
+      {/* Observatory Interactive Filter Bar */}
+      <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-xl p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs font-mono text-[#37BFFF]">
+            <Filter className="w-3.5 h-3.5" />
+            <span>OBSERVATORY FILTER CONTROLS</span>
+          </div>
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-[#FF7518] cursor-pointer"
+          >
+            <RotateCcw className="w-3 h-3" />
+            Reset Filters
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div>
+            <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
+              Model / Stream View
+            </label>
+            <select
+              value={modelViewMode}
+              onChange={(e) => {
+                setModelViewMode(e.target.value as ModelViewMode);
+                setHistoryPage(1);
+              }}
+              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 font-mono"
+            >
+              <option value="holdout">
+                {evaluation.modelVersion ?? 'solar-sentinel-gbdt-v2.0'} (Holdout Backtest)
+              </option>
+              <option value="live_log">
+                Live Inference Run Log ({modelHistory.length} runs)
+              </option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
+              Probability Range Filter
+            </label>
+            <select
+              value={probFilter}
+              onChange={(e) => {
+                setProbFilter(e.target.value as ProbFilterMode);
+                setHistoryPage(1);
+              }}
+              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 font-mono"
+            >
+              <option value="ALL">All Probabilities (0–100%)</option>
+              <option value="LOW">Low (&lt;15%)</option>
+              <option value="ELEVATED">Elevated (&ge;35%)</option>
+              <option value="HIGH">High (&ge;50%)</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
+              From Date (Holdout Window)
+            </label>
+            <input
+              type="date"
+              value={startFilter}
+              onChange={(e) => {
+                setStartFilter(e.target.value);
+                setHistoryPage(1);
+              }}
+              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 font-mono"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
+              To Date (Holdout Window)
+            </label>
+            <input
+              type="date"
+              value={endFilter}
+              onChange={(e) => {
+                setEndFilter(e.target.value);
+                setHistoryPage(1);
+              }}
+              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 font-mono"
+            />
+          </div>
+        </div>
+
+        {filteredStats && (startFilter || endFilter || probFilter !== 'ALL') && (
+          <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-x-5 gap-y-1 text-xs font-mono text-slate-600 dark:text-slate-300">
+            <span>Filtered Windows: <strong>{filteredStats.count}</strong></span>
+            <span>M+ Positive Rate: <strong>{(filteredStats.positiveRate * 100).toFixed(1)}%</strong></span>
+            <span>Subset Brier AI: <strong className="text-[#FF7518]">{filteredStats.brierAi.toFixed(4)}</strong></span>
+            <span>Subset Persistence: <strong>{filteredStats.brierPers.toFixed(4)}</strong></span>
+            <span>Subset TSS: <strong className="text-[#37BFFF]">{filteredStats.tss.toFixed(3)}</strong></span>
+          </div>
+        )}
+      </div>
+
       {/* Verification Comparison Table + Calibration Curve */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
           <div>
             <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#F5F7FF]">
-              AI Model vs Persistence Baseline (Holdout Test Split)
+              AI Model vs Persistence Baseline (Untouched Holdout Test Split)
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Positive M/X event rate in test window: {(evaluation.testPositiveRate * 100).toFixed(1)}%
+              Full test sample size: {evaluation.testSamples.toLocaleString()} windows · Positive M/X event rate:{' '}
+              {(evaluation.testPositiveRate * 100).toFixed(1)}%
             </p>
           </div>
 
@@ -361,7 +548,7 @@ export function AnalyticsSection({ data, onRequireSignIn }: AnalyticsSectionProp
       <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
         <div>
           <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#F5F7FF]">
-            Actual vs Predicted Holdout Timeline (Out-of-Time Verification)
+            Actual vs Predicted Holdout Timeline ({backtestChartData.length} Filtered Windows)
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             AI 24h probability vs persistence baseline; crimson markers indicate windows where an M+ flare occurred within 24h
@@ -369,57 +556,185 @@ export function AnalyticsSection({ data, onRequireSignIn }: AnalyticsSectionProp
         </div>
 
         <div className="h-[300px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={backtestChartData} margin={{ top: 10, right: 20, left: 0, bottom: 5 }}>
-              <CartesianGrid stroke="#334155" strokeOpacity={0.25} strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="label" stroke="#64748B" tick={{ fontSize: 11 }} minTickGap={34} />
-              <YAxis
-                domain={[0, 100]}
-                stroke="#64748B"
-                tick={{ fontSize: 11 }}
-                tickFormatter={(v) => `${v}%`}
-                width={42}
-              />
-              <Tooltip
-                content={({ active, payload }) => {
-                  if (!active || !payload || !payload.length) return null;
-                  const pt = payload[0].payload;
-                  return (
-                    <div className="bg-[#03040A] border border-slate-700 rounded-lg p-3 text-xs font-mono space-y-1 text-slate-100">
-                      <div className="text-slate-200">{pt.label} UTC</div>
-                      <div className="text-[#FFC857]">AI Probability: {pt.aiPct}%</div>
-                      <div className="text-[#37BFFF]">Persistence: {pt.persPct}%</div>
-                      <div className={pt.actualMPlusNext24h ? 'text-rose-400 font-semibold' : 'text-slate-400'}>
-                        Actual M+ in next 24h: {pt.actualMPlusNext24h ? 'YES' : 'No'}
+          {backtestChartData.length === 0 ? (
+            <div className="h-full flex items-center justify-center text-xs text-slate-400 border border-slate-200 dark:border-slate-800 rounded-lg">
+              No holdout windows match your current date/probability filters.
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={backtestChartData} margin={{ top: 10, right: 20, left: 0, bottom: 5 }}>
+                <CartesianGrid stroke="#334155" strokeOpacity={0.25} strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="label" stroke="#64748B" tick={{ fontSize: 11 }} minTickGap={34} />
+                <YAxis
+                  domain={[0, 100]}
+                  stroke="#64748B"
+                  tick={{ fontSize: 11 }}
+                  tickFormatter={(v) => `${v}%`}
+                  width={42}
+                />
+                <Tooltip
+                  content={({ active, payload }) => {
+                    if (!active || !payload || !payload.length) return null;
+                    const pt = payload[0].payload;
+                    return (
+                      <div className="bg-[#03040A] border border-slate-700 rounded-lg p-3 text-xs font-mono space-y-1 text-slate-100">
+                        <div className="text-slate-200">{pt.label} UTC</div>
+                        <div className="text-[#FFC857]">AI Probability: {pt.aiPct}%</div>
+                        <div className="text-[#37BFFF]">Persistence: {pt.persPct}%</div>
+                        <div className={pt.actualMPlusNext24h ? 'text-rose-400 font-semibold' : 'text-slate-400'}>
+                          Actual M+ in next 24h: {pt.actualMPlusNext24h ? 'YES' : 'No'}
+                        </div>
                       </div>
-                    </div>
-                  );
-                }}
-              />
-              <Legend wrapperStyle={{ fontSize: '11px' }} />
-              <ReferenceLine y={aiM.threshold * 100} stroke="#FF7518" strokeDasharray="3 3" strokeOpacity={0.5} />
-              <Line
-                type="monotone"
-                dataKey="aiPct"
-                name="Solar Sentinel AI (%)"
-                stroke="#FF7518"
-                strokeWidth={2}
-                dot={false}
-                isAnimationActive={false}
-              />
-              <Line
-                type="stepAfter"
-                dataKey="persPct"
-                name="Persistence Baseline (%)"
-                stroke="#37BFFF"
-                strokeWidth={1.5}
-                strokeDasharray="4 4"
-                dot={false}
-                isAnimationActive={false}
-              />
-              <Scatter dataKey="actualEventPct" name="Observed M/X Window" fill="#F43F5E" />
-            </ComposedChart>
-          </ResponsiveContainer>
+                    );
+                  }}
+                />
+                <Legend wrapperStyle={{ fontSize: '11px' }} />
+                <ReferenceLine y={aiM.threshold * 100} stroke="#FF7518" strokeDasharray="3 3" strokeOpacity={0.5} />
+                <Line
+                  type="monotone"
+                  dataKey="aiPct"
+                  name="Solar Sentinel AI (%)"
+                  stroke="#FF7518"
+                  strokeWidth={2}
+                  dot={false}
+                  isAnimationActive={false}
+                />
+                <Line
+                  type="stepAfter"
+                  dataKey="persPct"
+                  name="Persistence Baseline (%)"
+                  stroke="#37BFFF"
+                  strokeWidth={1.5}
+                  strokeDasharray="4 4"
+                  dot={false}
+                  isAnimationActive={false}
+                />
+                <Scatter dataKey="actualEventPct" name="Observed M/X Window" fill="#F43F5E" />
+              </ComposedChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+      </div>
+
+      {/* Paginated Prediction History Table */}
+      <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#F5F7FF]">
+              {modelViewMode === 'holdout'
+                ? `Holdout Prediction Verification Log (${activeHistoryRows.length} windows)`
+                : `Live Model Inference Log (${activeHistoryRows.length} runs)`}
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {modelViewMode === 'holdout'
+                ? 'Window-by-window comparison against Persistence and realized next-24h outcome'
+                : 'Recent scored live NOAA windows recorded by the trained GBDT scheduler'}
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-xs font-mono">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setHistoryPage((p) => Math.max(1, p - 1))}
+              className="px-2.5 py-1 rounded border border-slate-300 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+            >
+              Prev
+            </button>
+            <span>
+              Page {safePage} / {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setHistoryPage((p) => Math.min(totalPages, p + 1))}
+              className="px-2.5 py-1 rounded border border-slate-300 dark:border-slate-700 disabled:opacity-40 cursor-pointer"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
+          {modelViewMode === 'holdout' ? (
+            <table className="w-full text-left border-collapse text-xs font-mono tabular-nums">
+              <thead className="bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                <tr>
+                  <th className="py-2.5 px-3">Window UTC</th>
+                  <th className="py-2.5 px-3 text-right">AI Prob</th>
+                  <th className="py-2.5 px-3 text-right">Persistence</th>
+                  <th className="py-2.5 px-3 text-right">Past 24h C / M</th>
+                  <th className="py-2.5 px-3 text-right">Actual M+ (24h)</th>
+                  <th className="py-2.5 px-3 text-right">Brier Error</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60">
+                {pagedRows.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-6 text-center text-slate-400 font-sans">
+                      No prediction windows match the selected filter criteria.
+                    </td>
+                  </tr>
+                ) : (
+                  (pagedRows as typeof filteredBacktest).map((pt) => {
+                    const errSq = Math.pow(pt.aiProbability - pt.actualMPlusNext24h, 2);
+                    return (
+                      <tr key={pt.timestamp}>
+                        <td className="py-2 px-3">{pt.timestamp.slice(0, 16).replace('T', ' ')}</td>
+                        <td className="py-2 px-3 text-right text-[#FF7518] dark:text-[#FFC857] font-semibold">
+                          {(pt.aiProbability * 100).toFixed(1)}%
+                        </td>
+                        <td className="py-2 px-3 text-right text-[#37BFFF]">
+                          {(pt.persistenceProbability * 100).toFixed(1)}%
+                        </td>
+                        <td className="py-2 px-3 text-right">
+                          {pt.cCountPast24h} / {pt.mCountPast24h}
+                        </td>
+                        <td className="py-2 px-3 text-right">
+                          {pt.actualMPlusNext24h === 1 ? (
+                            <span className="text-rose-400 font-semibold">YES (M+)</span>
+                          ) : (
+                            <span className="text-slate-400">Quiet</span>
+                          )}
+                        </td>
+                        <td className="py-2 px-3 text-right">{errSq.toFixed(4)}</td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          ) : (
+            <table className="w-full text-left border-collapse text-xs font-mono tabular-nums">
+              <thead className="bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                <tr>
+                  <th className="py-2.5 px-3">Generated UTC</th>
+                  <th className="py-2.5 px-3">Model</th>
+                  <th className="py-2.5 px-3 text-right">P(M+ 24h)</th>
+                  <th className="py-2.5 px-3 text-right">Baseline</th>
+                  <th className="py-2.5 px-3">Risk</th>
+                  <th className="py-2.5 px-3">Input Quality</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60">
+                {(pagedRows as ModelHistoryEntry[]).map((row) => (
+                  <tr key={row.predictionTimestamp}>
+                    <td className="py-2 px-3">
+                      {row.predictionGeneratedAt.slice(0, 16).replace('T', ' ')}
+                    </td>
+                    <td className="py-2 px-3 text-slate-400">{row.modelVersion}</td>
+                    <td className="py-2 px-3 text-right text-[#FFC857] font-semibold">
+                      {(row.probabilityMPlus24h * 100).toFixed(1)}%
+                    </td>
+                    <td className="py-2 px-3 text-right text-[#37BFFF]">
+                      {(row.persistenceBaseline24h * 100).toFixed(1)}%
+                    </td>
+                    <td className="py-2 px-3">{row.riskCategory}</td>
+                    <td className="py-2 px-3">{row.dataQualityStatus}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       </div>
 

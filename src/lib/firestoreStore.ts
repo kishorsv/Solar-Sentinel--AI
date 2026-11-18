@@ -17,6 +17,7 @@ import {
 import { updateProfile, type User } from 'firebase/auth';
 import { db, handleFirestoreError, OperationType } from './firebase';
 import type {
+  AlertEventType,
   ModelEvaluationArchiveDoc,
   ModelHealthResponse,
   OfficialPredictionArchiveDoc,
@@ -85,6 +86,21 @@ export async function ensureUserProfile(
         autoRefreshSec: 60,
         defaultClassFilter: 'M+',
         updatedAt: serverTimestamp(),
+      });
+    }
+
+    const rosterRef = doc(db, 'operator_roster', user.uid);
+    const rosterSnap = await getDoc(rosterRef);
+    if (!rosterSnap.exists()) {
+      await setDoc(rosterRef, {
+        uid: user.uid,
+        accountStatus: 'active',
+        createdAt: serverTimestamp(),
+        lastLoginAt: serverTimestamp(),
+      });
+    } else {
+      await updateDoc(rosterRef, {
+        lastLoginAt: serverTimestamp(),
       });
     }
   } catch (err) {
@@ -158,13 +174,28 @@ export async function saveUserPreferences(
 ): Promise<void> {
   const path = `users/${uid}/preferences/default`;
   const ref = doc(db, 'users', uid, 'preferences', 'default');
+  const cleanRefresh = Math.min(3600, Math.max(0, Math.round(updates.autoRefreshSec)));
   try {
-    await updateDoc(ref, {
-      preferredTheme: updates.preferredTheme,
-      autoRefreshSec: Math.min(3600, Math.max(0, Math.round(updates.autoRefreshSec))),
-      defaultClassFilter: updates.defaultClassFilter,
-      updatedAt: serverTimestamp(),
-    });
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      await updateDoc(ref, {
+        preferredTheme: updates.preferredTheme,
+        autoRefreshSec: cleanRefresh,
+        defaultClassFilter: updates.defaultClassFilter,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        uid,
+        preferredTheme: updates.preferredTheme,
+        emailNotificationsEnabled: false,
+        alertThresholdPct: 35,
+        notificationEmail: '',
+        autoRefreshSec: cleanRefresh,
+        defaultClassFilter: updates.defaultClassFilter,
+        updatedAt: serverTimestamp(),
+      });
+    }
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, path);
   }
@@ -228,6 +259,8 @@ export async function recordAlertNotification(
     alertId: string;
     alertName: string;
     dedupeKey?: string;
+    eventType?: AlertEventType;
+    sourceTimestamp?: string;
     riskLevel: RiskLevel;
     probabilityPct: number;
     channel: 'email' | 'dashboard';
@@ -240,6 +273,21 @@ export async function recordAlertNotification(
     ? `users/${uid}/notifications/${cleanDedupeKey}`
     : `users/${uid}/notifications`;
 
+  const payload: Record<string, unknown> = {
+    uid,
+    alertId: cleanAlertId,
+    alertName: input.alertName.trim().slice(0, 80) || 'Threshold Alert',
+    riskLevel: input.riskLevel,
+    probabilityPct: Math.min(100, Math.max(0, Number(input.probabilityPct.toFixed(2)))),
+    channel: input.channel,
+    message: input.message.trim().slice(0, 300),
+    acknowledged: false,
+    createdAt: serverTimestamp(),
+  };
+  if (cleanDedupeKey) payload.dedupeKey = cleanDedupeKey;
+  if (input.eventType) payload.eventType = input.eventType;
+  if (input.sourceTimestamp) payload.sourceTimestamp = input.sourceTimestamp.slice(0, 64);
+
   try {
     if (cleanDedupeKey) {
       const targetRef = doc(db, 'users', uid, 'notifications', cleanDedupeKey);
@@ -248,35 +296,30 @@ export async function recordAlertNotification(
         // Duplicate prevention: do not send repeated notifications for the same prediction/event window
         return null;
       }
-      await setDoc(targetRef, {
-        uid,
-        alertId: cleanAlertId,
-        alertName: input.alertName.trim().slice(0, 80) || 'Threshold Alert',
-        dedupeKey: cleanDedupeKey,
-        riskLevel: input.riskLevel,
-        probabilityPct: Math.min(100, Math.max(0, Number(input.probabilityPct.toFixed(2)))),
-        channel: input.channel,
-        message: input.message.trim().slice(0, 300),
-        acknowledged: false,
-        createdAt: serverTimestamp(),
-      });
+      await setDoc(targetRef, payload);
       return cleanDedupeKey;
     }
 
-    const docRef = await addDoc(collection(db, 'users', uid, 'notifications'), {
-      uid,
-      alertId: cleanAlertId,
-      alertName: input.alertName.trim().slice(0, 80) || 'Threshold Alert',
-      riskLevel: input.riskLevel,
-      probabilityPct: Math.min(100, Math.max(0, Number(input.probabilityPct.toFixed(2)))),
-      channel: input.channel,
-      message: input.message.trim().slice(0, 300),
-      acknowledged: false,
-      createdAt: serverTimestamp(),
-    });
+    const docRef = await addDoc(collection(db, 'users', uid, 'notifications'), payload);
     return docRef.id;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, path);
+  }
+}
+
+export async function markAllNotificationsRead(
+  uid: string,
+  notificationIds: string[]
+): Promise<void> {
+  if (notificationIds.length === 0) return;
+  try {
+    const batch = writeBatch(db);
+    for (const id of notificationIds.slice(0, 100)) {
+      batch.update(doc(db, 'users', uid, 'notifications', id), { acknowledged: true });
+    }
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `users/${uid}/notifications`);
   }
 }
 
@@ -616,6 +659,21 @@ export async function fetchOfficialArchivesForAdmin(): Promise<{
   }
 }
 
+export async function fetchOperatorCountForAdmin(): Promise<number> {
+  try {
+    const snap = await getDocs(
+      query(
+        collection(db, 'operator_roster'),
+        where('accountStatus', 'in', ['active', 'suspended']),
+        limit(500)
+      )
+    );
+    return snap.size;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'operator_roster');
+  }
+}
+
 export async function wipeAllUserFirestoreData(uid: string): Promise<void> {
   const subcollections = [
     'preferences',
@@ -636,6 +694,7 @@ export async function wipeAllUserFirestoreData(uid: string): Promise<void> {
         await batch.commit();
       }
     }
+    await deleteDoc(doc(db, 'operator_roster', uid)).catch(() => undefined);
     await deleteDoc(doc(db, 'users', uid));
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `users/${uid}`);

@@ -247,6 +247,8 @@ export interface NotificationDoc {
   alertId: string;
   alertName: string;
   dedupeKey?: string;
+  eventType?: 'forecast' | 'observed_event' | 'manual_check';
+  sourceTimestamp?: string;
   riskLevel: RiskLevel;
   probabilityPct: number;
   channel: 'email' | 'dashboard';
@@ -464,4 +466,237 @@ export interface ModelHistoryResponse {
   totalRecorded: number;
   predictions: ModelHistoryEntry[];
 }
+
+export type AlertEventType = 'forecast' | 'observed_event' | 'manual_check';
+
+export interface SolarWindPoint {
+  timestamp: string;
+  timestampMs: number;
+  source: string;
+  protonSpeedKms: number | null;
+  protonDensityCm3: number | null;
+  protonTempK: number | null;
+  imfBtNt: number | null;
+  imfBzGsmNt: number | null;
+}
+
+export interface KpSeriesPoint {
+  timestamp: string;
+  timestampMs: number;
+  kpIndex: number;
+  estimatedKp: number | null;
+  aRunning: number | null;
+}
+
+export interface MagnetometerPoint {
+  timestamp: string;
+  timestampMs: number;
+  satellite: number;
+  hpNt: number | null;
+  heNt: number | null;
+  hnNt: number | null;
+  totalNt: number | null;
+}
+
+export interface ProtonSeriesPoint {
+  timestamp: string;
+  timestampMs: number;
+  satellite: number;
+  flux10MeV: number | null;
+  flux100MeV: number | null;
+}
+
+export interface CmeEventRecord {
+  activityId: string;
+  startTime: string;
+  sourceLocation: string | null;
+  activeRegionNum: number | null;
+  note: string | null;
+  speedKms: number | null;
+  halfAngleDeg: number | null;
+  type: string | null;
+  earthDirectedNote: string | null;
+  link: string | null;
+}
+
+export interface GeomagneticStormRecord {
+  gstId: string;
+  startTime: string;
+  maxKp: number | null;
+  link: string | null;
+}
+
+export interface PhysicalRegimeAssessment {
+  id: 'xray_r_scale' | 'proton_s_scale' | 'cme_transient' | 'solar_wind_g_scale';
+  title: string;
+  scaleLabel: string;
+  statusLevel: 'Nominal' | 'Elevated' | 'High' | 'Severe' | 'Unavailable';
+  primaryMetric: string;
+  secondaryMetric: string;
+  sourceName: string;
+  observedAt: string | null;
+  explanation: string;
+  limitations: string;
+}
+
+export interface SectorImpactAssessment {
+  id: 'gps_gnss' | 'hf_radio' | 'satellites' | 'power_grid' | 'radiation_avionics';
+  sector: string;
+  riskTier: 'Low' | 'Moderate' | 'High' | 'Severe';
+  primaryDrivers: string[];
+  observedEvidence: string;
+  operationalGuidance: string;
+  sourceAttribution: string;
+  observedAt: string | null;
+  confidence: 'High (Observed)' | 'Moderate (Model + Observed)' | 'Limited (Feed Partial)';
+  limitationNote: string;
+}
+
+export interface SatelliteRiskContextItem {
+  id: string;
+  regime: string;
+  orbitScope: 'LEO (<2,000 km)' | 'MEO / GNSS' | 'GEO (~35,786 km)' | 'Polar Orbits';
+  riskTier: 'Low' | 'Moderate' | 'High' | 'Severe';
+  metricSummary: string;
+  explanation: string;
+  sourceTimestamp: string | null;
+}
+
+export interface SpaceWeatherEnvironmentResponse {
+  fetchedAt: string;
+  cacheAgeSeconds: number;
+  isStale: boolean;
+  sources: {
+    rtswWind: SourceStatus;
+    rtswMag: SourceStatus;
+    planetaryKp: SourceStatus;
+    goesMagnetometer: SourceStatus;
+    goesProtons: SourceStatus;
+    noaaScales: SourceStatus;
+    nasaCme: SourceStatus;
+    nasaGst: SourceStatus;
+  };
+  current: {
+    l1Source: string | null;
+    l1Timestamp: string | null;
+    protonSpeedKms: number | null;
+    protonDensityCm3: number | null;
+    imfBtNt: number | null;
+    imfBzGsmNt: number | null;
+    kpIndex: number | null;
+    kpTimestamp: string | null;
+    rScaleCurrent: number;
+    rScaleText: string;
+    sScaleCurrent: number;
+    sScaleText: string;
+    gScaleCurrent: number;
+    gScaleText: string;
+    goesMagHpNt: number | null;
+    goesMagTotalNt: number | null;
+    goesMagTimestamp: string | null;
+    proton10MeV: number | null;
+    proton100MeV: number | null;
+    protonTimestamp: string | null;
+  };
+  solarWindSeries: SolarWindPoint[];
+  kpSeries: KpSeriesPoint[];
+  magnetometerSeries: MagnetometerPoint[];
+  protonSeries: ProtonSeriesPoint[];
+  recentCmes: CmeEventRecord[];
+  recentGeomagneticStorms: GeomagneticStormRecord[];
+  physicalRegimes: PhysicalRegimeAssessment[];
+  sectorImpacts: SectorImpactAssessment[];
+  satelliteContext: {
+    disclaimer: string;
+    items: SatelliteRiskContextItem[];
+  };
+}
+
+export interface CopilotChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  createdAt: string;
+  model?: string;
+}
+
+export interface CopilotChatResponse {
+  reply: string;
+  model: string;
+  generatedAt: string;
+  contextSnapshot: {
+    observationTimestamp: string | null;
+    flareClass: string;
+    predictedProbabilityPct: number;
+    riskLevel: RiskLevel;
+    kpIndex: number | null;
+    cmeStatus: string;
+  };
+}
+
+export interface EvaluatedAlertCandidate {
+  alertId: string;
+  alertName: string;
+  dedupeKey: string;
+  eventType: AlertEventType;
+  sourceTimestamp: string;
+  riskLevel: RiskLevel;
+  probabilityPct: number;
+  channel: 'email' | 'dashboard';
+  message: string;
+}
+
+export interface AlertEvaluateResponse {
+  evaluatedAt: string;
+  observationTimestamp: string | null;
+  forecastProbabilityPct: number;
+  forecastRiskLevel: RiskLevel;
+  candidates: EvaluatedAlertCandidate[];
+  summary: string;
+}
+
+export interface ServiceJobFailure {
+  timestamp: string;
+  service: string;
+  message: string;
+}
+
+export interface AdminSystemMetricsResponse {
+  generatedAt: string;
+  uptimeSeconds: number;
+  apiTraffic: {
+    totalRequests: number;
+    rateLimitedCount: number;
+    serverErrors: number;
+  };
+  integrations: {
+    geminiConfigured: boolean;
+    nasaApiKeyConfigured: boolean;
+    externalPythonServiceConfigured: boolean;
+  };
+  feeds: Array<{
+    name: string;
+    status: string;
+    recordCount: number;
+    lastUpdated: string | null;
+    cacheAgeSeconds: number;
+    latencyMs: number | null;
+    detail: string;
+  }>;
+  modelService: {
+    status: string;
+    modelVersion: string;
+    trainedAt: string | null;
+    testSamples: number;
+    totalHistoryRuns: number;
+  };
+  alertProcessor: {
+    evaluationsRun: number;
+    candidatesGenerated: number;
+    lastEvaluatedAt: string | null;
+    emailDeliveryMode: string;
+  };
+  recentJobFailures: ServiceJobFailure[];
+}
+
 

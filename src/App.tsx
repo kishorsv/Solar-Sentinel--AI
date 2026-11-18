@@ -8,21 +8,26 @@ import { CommandCenterLayout, type DashboardTab } from './components/CommandCent
 import { AccountAlertsDrawer } from './components/AccountAlertsDrawer';
 import { recordAlertNotification, saveUserPreferences } from './lib/firestoreStore';
 import type {
+  AlertEvaluateResponse,
   ModelHealthResponse,
   ModelHistoryEntry,
   ModelHistoryResponse,
   NasaFlaresApiResponse,
   NoaaXrayApiResponse,
   SolarTelemetryResponse,
+  SpaceWeatherEnvironmentResponse,
 } from './types/solar';
 
 const VALID_TABS: ReadonlySet<DashboardTab> = new Set<DashboardTab>([
   'overview',
   'live',
   'predictions',
+  'impact',
+  'satellite',
   'events',
   'analytics',
   'risk',
+  'copilot',
   'notifications',
   'profile',
   'settings',
@@ -57,6 +62,8 @@ function SolarSentinelShell() {
   const [isDarkTheme, setIsDarkTheme] = useState(true);
 
   const [telemetry, setTelemetry] = useState<SolarTelemetryResponse | null>(null);
+  const [spaceWeather, setSpaceWeather] = useState<SpaceWeatherEnvironmentResponse | null>(null);
+  const [spaceWeatherLoading, setSpaceWeatherLoading] = useState(true);
   const [xrayData, setXrayData] = useState<NoaaXrayApiResponse | null>(null);
   const [flaresData, setFlaresData] = useState<NasaFlaresApiResponse | null>(null);
   const [modelHealth, setModelHealth] = useState<ModelHealthResponse | null>(null);
@@ -122,7 +129,7 @@ function SolarSentinelShell() {
         fetch(`/api/solar/intelligence${suffix}`),
         fetch(`/api/solar/xray${suffix}`),
         fetch('/api/model/health'),
-        fetch('/api/model/history?limit=12'),
+        fetch('/api/model/history?limit=25'),
       ]);
 
       if (!intelRes.ok) {
@@ -149,6 +156,22 @@ function SolarSentinelShell() {
     } finally {
       setLoading(false);
       setRefreshing(false);
+    }
+  }, []);
+
+  const fetchSpaceWeather = useCallback(async (forceRefresh = false) => {
+    setSpaceWeatherLoading(true);
+    try {
+      const suffix = forceRefresh ? '?refresh=1' : '';
+      const res = await fetch(`/api/solar/space-weather${suffix}`);
+      if (res.ok) {
+        const json = (await res.json()) as SpaceWeatherEnvironmentResponse;
+        setSpaceWeather(json);
+      }
+    } catch (err) {
+      console.error('Space weather fetch failed:', err);
+    } finally {
+      setSpaceWeatherLoading(false);
     }
   }, []);
 
@@ -182,7 +205,8 @@ function SolarSentinelShell() {
   // Initial fetch
   useEffect(() => {
     void fetchNoaaAndIntelligence(false);
-  }, [fetchNoaaAndIntelligence]);
+    void fetchSpaceWeather(false);
+  }, [fetchNoaaAndIntelligence, fetchSpaceWeather]);
 
   // Fetch flares initially & whenever date filter changes
   useEffect(() => {
@@ -198,6 +222,15 @@ function SolarSentinelShell() {
     return () => window.clearInterval(id);
   }, [autoRefreshSec, fetchNoaaAndIntelligence]);
 
+  // Multi-feed space weather refresh (~3 minutes)
+  useEffect(() => {
+    if (autoRefreshSec <= 0) return;
+    const id = window.setInterval(() => {
+      void fetchSpaceWeather(false);
+    }, 3 * 60 * 1000);
+    return () => window.clearInterval(id);
+  }, [autoRefreshSec, fetchSpaceWeather]);
+
   // NASA DONKI flare auto-refresh (~15 minutes)
   useEffect(() => {
     if (autoRefreshSec <= 0) return;
@@ -209,28 +242,49 @@ function SolarSentinelShell() {
 
   useEffect(() => {
     if (!user || !user.emailVerified || !telemetry || alerts.length === 0) return;
-    const probPct = telemetry.prediction.predictedProbability24h * 100;
-    const windowKey = telemetry.fetchedAt.slice(0, 13);
-    for (const rule of alerts) {
-      if (!rule.active) continue;
-      const sessionKey = `${rule.id}_${windowKey}`;
-      if (
-        probPct >= rule.probabilityThreshold &&
-        !triggeredRulesSessionRef.current.has(sessionKey)
-      ) {
-        triggeredRulesSessionRef.current.add(sessionKey);
-        void recordAlertNotification(user.uid, {
-          alertId: rule.id,
-          alertName: rule.name,
-          dedupeKey: `rule_${sessionKey}`,
-          riskLevel: telemetry.prediction.riskLevel,
-          probabilityPct: probPct,
-          channel:
-            rule.emailNotify && profile?.emailNotificationsEnabled ? 'email' : 'dashboard',
-          message: `Live 24h AI probability (${probPct.toFixed(1)}%) crossed rule threshold (${rule.probabilityThreshold}%).`,
-        }).catch((err) => console.error('Auto alert dispatch failed:', err));
+    const activeRuleCount = alerts.filter((a) => a.active).length;
+    if (activeRuleCount === 0) return;
+
+    const evalKey = `${user.uid}_${telemetry.fetchedAt.slice(0, 13)}_${activeRuleCount}`;
+    if (triggeredRulesSessionRef.current.has(evalKey)) return;
+    triggeredRulesSessionRef.current.add(evalKey);
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch('/api/alerts/evaluate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            rules: alerts,
+            emailNotificationsEnabled: Boolean(profile?.emailNotificationsEnabled),
+            includeManualFallback: false,
+          }),
+        });
+        if (!res.ok || cancelled) return;
+        const evaluated = (await res.json()) as AlertEvaluateResponse;
+        for (const candidate of evaluated.candidates) {
+          if (cancelled) break;
+          await recordAlertNotification(user.uid, {
+            alertId: candidate.alertId,
+            alertName: candidate.alertName,
+            dedupeKey: candidate.dedupeKey,
+            eventType: candidate.eventType,
+            sourceTimestamp: candidate.sourceTimestamp,
+            riskLevel: candidate.riskLevel,
+            probabilityPct: candidate.probabilityPct,
+            channel: candidate.channel,
+            message: candidate.message,
+          });
+        }
+      } catch (err) {
+        console.error('Auto alert evaluation failed:', err);
       }
-    }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [user, telemetry, alerts, profile]);
 
   const handleLaunchDashboard = (tab: DashboardTab = 'overview') => {
@@ -253,6 +307,7 @@ function SolarSentinelShell() {
 
   const handleManualRefreshAll = () => {
     void fetchNoaaAndIntelligence(true);
+    void fetchSpaceWeather(true);
     void fetchFlaresFeed(flareDateRange.startDate, flareDateRange.endDate, true);
   };
 
@@ -308,6 +363,9 @@ function SolarSentinelShell() {
           onSelectTab={handleSelectDashboardTab}
           onExitToLanding={handleExitToLanding}
           telemetry={telemetry}
+          spaceWeather={spaceWeather}
+          spaceWeatherLoading={spaceWeatherLoading}
+          onRefreshSpaceWeather={() => void fetchSpaceWeather(true)}
           xrayData={xrayData}
           flaresData={flaresData}
           modelHealth={modelHealth}
