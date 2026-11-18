@@ -2,17 +2,18 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Navbar } from './components/Navbar';
-import { HeroSection } from './components/HeroSection';
-import { LiveMonitoringSection } from './components/LiveMonitoringSection';
-import { PredictionRiskSection } from './components/PredictionRiskSection';
-import { AnalyticsSection } from './components/AnalyticsSection';
-import { AboutSection } from './components/AboutSection';
+import { LandingView } from './components/LandingView';
+import { CommandCenterLayout, type DashboardTab } from './components/CommandCenterLayout';
 import { AccountAlertsDrawer } from './components/AccountAlertsDrawer';
 import { recordAlertNotification } from './lib/firestoreStore';
 import type { SolarTelemetryResponse } from './types/solar';
 
 function SolarSentinelShell() {
-  const { user, alerts, notifications, profile } = useAuth();
+  const { user, alerts, profile } = useAuth();
+  const [viewMode, setViewMode] = useState<'landing' | 'dashboard'>('landing');
+  const [dashboardTab, setDashboardTab] = useState<DashboardTab>('overview');
+  const [isDarkTheme, setIsDarkTheme] = useState(true);
+
   const [telemetry, setTelemetry] = useState<SolarTelemetryResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -21,6 +22,15 @@ function SolarSentinelShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const triggeredRulesSessionRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isDarkTheme) {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+  }, [isDarkTheme]);
 
   const fetchTelemetry = useCallback(async (forceRefresh = false) => {
     setError(null);
@@ -54,7 +64,6 @@ function SolarSentinelShell() {
     return () => window.clearInterval(id);
   }, [autoRefreshSec, fetchTelemetry]);
 
-  // Evaluate signed-in user's active alert rules against live AI forecast (once per rule per session)
   useEffect(() => {
     if (!user || !user.emailVerified || !telemetry || alerts.length === 0) return;
     const probPct = telemetry.prediction.predictedProbability24h * 100;
@@ -75,65 +84,50 @@ function SolarSentinelShell() {
     }
   }, [user, telemetry, alerts, profile]);
 
-  const unreadCount = notifications.filter((n) => !n.acknowledged).length;
+  const handleLaunchDashboard = (tab: DashboardTab = 'overview') => {
+    setDashboardTab(tab);
+    setViewMode('dashboard');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const userLabel = user
+    ? profile?.displayName || user.displayName || user.email?.split('@')[0] || 'Account'
+    : null;
 
   return (
-    <div className="min-h-screen bg-[#06080F] text-slate-100 flex flex-col">
-      <Navbar
-        onOpenAccount={() => setDrawerOpen(true)}
-        unreadNotificationsCount={unreadCount}
-      />
-
-      <main className="flex-1">
-        <HeroSection data={telemetry} loading={loading} />
-        <LiveMonitoringSection
-          data={telemetry}
+    <div className="min-h-screen bg-slate-50 dark:bg-[#050816] text-slate-900 dark:text-[#F5F7FF]">
+      {viewMode === 'landing' ? (
+        <>
+          <Navbar
+            onLaunchDashboard={() => handleLaunchDashboard('overview')}
+            onOpenAuth={() => setDrawerOpen(true)}
+            userLabel={userLabel}
+          />
+          <LandingView
+            data={telemetry}
+            loading={loading}
+            onLaunchDashboard={(tab) => handleLaunchDashboard(tab || 'overview')}
+          />
+        </>
+      ) : (
+        <CommandCenterLayout
+          activeTab={dashboardTab}
+          onSelectTab={setDashboardTab}
+          onExitToLanding={() => {
+            setViewMode('landing');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          telemetry={telemetry}
           loading={loading}
           refreshing={refreshing}
           error={error}
           autoRefreshSec={autoRefreshSec}
           onChangeAutoRefresh={setAutoRefreshSec}
           onManualRefresh={() => void fetchTelemetry(true)}
+          isDarkTheme={isDarkTheme}
+          onToggleTheme={() => setIsDarkTheme((prev) => !prev)}
         />
-        <PredictionRiskSection
-          data={telemetry}
-          onOpenAlerts={() => setDrawerOpen(true)}
-        />
-        <AnalyticsSection
-          data={telemetry}
-          onRequireSignIn={() => setDrawerOpen(true)}
-        />
-        <AboutSection />
-      </main>
-
-      <footer className="border-t border-slate-800/80 bg-[#05070D] py-8">
-        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-400">
-          <div className="space-y-1">
-            <div className="font-display font-semibold text-slate-200">Solar Sentinel AI</div>
-            <p>
-              STARFORGE SW-2 · Live NOAA GOES X-Ray Telemetry &amp; Probabilistic Flare Intelligence
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-6">
-            <a href="#live-monitoring" className="hover:text-slate-200 transition-colors">
-              Live Monitoring
-            </a>
-            <a href="#ai-predictions" className="hover:text-slate-200 transition-colors">
-              AI Predictions
-            </a>
-            <a href="#analytics" className="hover:text-slate-200 transition-colors">
-              Analytics
-            </a>
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              className="hover:text-slate-200 transition-colors cursor-pointer"
-            >
-              Account &amp; Alerts
-            </button>
-          </div>
-        </div>
-      </footer>
+      )}
 
       <AccountAlertsDrawer
         open={drawerOpen}
