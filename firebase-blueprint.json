@@ -2,7 +2,7 @@
   "entities": {
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Private user profile and notification threshold preferences for Solar Sentinel AI.",
+      "description": "Private user profile, theme, and notification preferences for Solar Sentinel AI.",
       "type": "object",
       "properties": {
         "uid": {
@@ -21,9 +21,23 @@
           "format": "email",
           "maxLength": 160
         },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
         "organization": {
           "type": "string",
           "maxLength": 120
+        },
+        "preferredTheme": {
+          "type": "string",
+          "enum": ["dark", "light"],
+          "maxLength": 16
+        },
+        "accountStatus": {
+          "type": "string",
+          "enum": ["active", "suspended"],
+          "maxLength": 16
         },
         "emailNotificationsEnabled": {
           "type": "boolean"
@@ -39,6 +53,10 @@
           "type": "string",
           "format": "date-time"
         },
+        "lastLoginAt": {
+          "type": "string",
+          "format": "date-time"
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time"
@@ -48,9 +66,61 @@
         "uid",
         "displayName",
         "email",
+        "preferredTheme",
+        "accountStatus",
         "emailNotificationsEnabled",
         "alertThresholdPct",
         "createdAt",
+        "lastLoginAt",
+        "updatedAt"
+      ]
+    },
+    "UserPreference": {
+      "title": "UserPreference",
+      "description": "Per-user observatory preferences and telemetry cadence settings.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "preferredTheme": {
+          "type": "string",
+          "enum": ["dark", "light"],
+          "maxLength": 16
+        },
+        "emailNotificationsEnabled": {
+          "type": "boolean"
+        },
+        "alertThresholdPct": {
+          "type": "number"
+        },
+        "notificationEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "autoRefreshSec": {
+          "type": "number"
+        },
+        "defaultClassFilter": {
+          "type": "string",
+          "enum": ["ALL", "C+", "M+", "X"],
+          "maxLength": 8
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "preferredTheme",
+        "emailNotificationsEnabled",
+        "alertThresholdPct",
+        "autoRefreshSec",
+        "defaultClassFilter",
         "updatedAt"
       ]
     },
@@ -84,6 +154,10 @@
         "active": {
           "type": "boolean"
         },
+        "lastTriggeredKey": {
+          "type": "string",
+          "maxLength": 128
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -106,7 +180,7 @@
     },
     "NotificationRecord": {
       "title": "NotificationRecord",
-      "description": "Historical record of triggered solar risk alerts for a user.",
+      "description": "Historical record of deduplicated triggered solar risk alerts for a user.",
       "type": "object",
       "properties": {
         "uid": {
@@ -125,6 +199,10 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 80
+        },
+        "dedupeKey": {
+          "type": "string",
+          "maxLength": 128
         },
         "riskLevel": {
           "type": "string",
@@ -183,10 +261,17 @@
         "predictedProbabilityPct": {
           "type": "number"
         },
+        "persistenceBaselinePct": {
+          "type": "number"
+        },
         "riskLevel": {
           "type": "string",
           "enum": ["Low", "Moderate", "High", "Critical"],
           "maxLength": 16
+        },
+        "modelVersion": {
+          "type": "string",
+          "maxLength": 64
         },
         "brierScore": {
           "type": "number"
@@ -196,6 +281,10 @@
         },
         "currentFluxWm2": {
           "type": "number"
+        },
+        "predictionTimestamp": {
+          "type": "string",
+          "maxLength": 64
         },
         "createdAt": {
           "type": "string",
@@ -212,6 +301,357 @@
         "currentFluxWm2",
         "createdAt"
       ]
+    },
+    "SavedSolarEvent": {
+      "title": "SavedSolarEvent",
+      "description": "User-bookmarked solar flare event from NOAA/NASA catalogs.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "flareClass": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "beginTime": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "peakTime": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "peakFluxWm2": {
+          "type": "number"
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "activeRegion": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "eventId",
+        "flareClass",
+        "beginTime",
+        "peakFluxWm2",
+        "source",
+        "createdAt"
+      ]
+    },
+    "SolarObservationRecord": {
+      "title": "SolarObservationRecord",
+      "description": "Official NOAA GOES solar X-ray observation archive written only by authorized administrators.",
+      "type": "object",
+      "properties": {
+        "observationTimestamp": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "satellite": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "shortChannelFluxWm2": {
+          "type": "number"
+        },
+        "longChannelFluxWm2": {
+          "type": "number"
+        },
+        "flareClass": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "dataSource": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "dataQualityStatus": {
+          "type": "string",
+          "enum": ["valid", "stale", "degraded"],
+          "maxLength": 16
+        },
+        "recordedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ingestedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "observationTimestamp",
+        "satellite",
+        "shortChannelFluxWm2",
+        "longChannelFluxWm2",
+        "flareClass",
+        "dataSource",
+        "dataQualityStatus",
+        "recordedByUid",
+        "ingestedAt"
+      ]
+    },
+    "SolarEventRecord": {
+      "title": "SolarEventRecord",
+      "description": "Official NASA DONKI / NOAA solar flare event archive.",
+      "type": "object",
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "beginTime": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "peakTime": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "endTime": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "flareClass": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "peakFluxWm2": {
+          "type": "number"
+        },
+        "sourceLocation": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "sourceAttribution": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "recordedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ingestedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "eventId",
+        "beginTime",
+        "peakTime",
+        "endTime",
+        "flareClass",
+        "peakFluxWm2",
+        "sourceAttribution",
+        "recordedByUid",
+        "ingestedAt"
+      ]
+    },
+    "OfficialPredictionRecord": {
+      "title": "OfficialPredictionRecord",
+      "description": "Immutable official AI 24h flare prediction snapshot from the trained GBDT service.",
+      "type": "object",
+      "properties": {
+        "predictionTimestamp": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "forecastHorizonHours": {
+          "type": "number"
+        },
+        "probabilityMPlus24h": {
+          "type": "number"
+        },
+        "persistenceBaseline24h": {
+          "type": "number"
+        },
+        "riskCategory": {
+          "type": "string",
+          "enum": ["Low", "Moderate", "High", "Critical"],
+          "maxLength": 16
+        },
+        "modelVersion": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "latestInputObservationTimestamp": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "dataFreshnessStatus": {
+          "type": "string",
+          "enum": ["valid", "stale", "degraded"],
+          "maxLength": 16
+        },
+        "recordedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "modelGeneratedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "predictionTimestamp",
+        "forecastHorizonHours",
+        "probabilityMPlus24h",
+        "persistenceBaseline24h",
+        "riskCategory",
+        "modelVersion",
+        "latestInputObservationTimestamp",
+        "dataFreshnessStatus",
+        "recordedByUid",
+        "modelGeneratedAt"
+      ]
+    },
+    "ModelEvaluationRecord": {
+      "title": "ModelEvaluationRecord",
+      "description": "Archived chronological holdout evaluation report for trained Solar Sentinel models.",
+      "type": "object",
+      "properties": {
+        "modelVersion": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "brierScore": {
+          "type": "number"
+        },
+        "brierSkillScore": {
+          "type": "number"
+        },
+        "tss": {
+          "type": "number"
+        },
+        "rocAuc": {
+          "type": "number"
+        },
+        "prAuc": {
+          "type": "number"
+        },
+        "persistenceBrierScore": {
+          "type": "number"
+        },
+        "persistenceTss": {
+          "type": "number"
+        },
+        "testPeriodStart": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "testPeriodEnd": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "calibrationSummary": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "recordedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "evaluatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "modelVersion",
+        "brierScore",
+        "brierSkillScore",
+        "tss",
+        "rocAuc",
+        "persistenceBrierScore",
+        "persistenceTss",
+        "testPeriodStart",
+        "testPeriodEnd",
+        "calibrationSummary",
+        "recordedByUid",
+        "evaluatedAt"
+      ]
+    },
+    "SystemStatusRecord": {
+      "title": "SystemStatusRecord",
+      "description": "Administrator system telemetry, ingestion check, and ML service health log.",
+      "type": "object",
+      "properties": {
+        "serviceName": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "noaaStatus": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "nasaStatus": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "mlModelStatus": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "modelVersion": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "ingestionRecordCount": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lastCheckedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "serviceName",
+        "noaaStatus",
+        "nasaStatus",
+        "mlModelStatus",
+        "modelVersion",
+        "ingestionRecordCount",
+        "updatedByUid",
+        "lastCheckedAt"
+      ]
     }
   },
   "firestore": {
@@ -220,6 +660,24 @@
         "$ref": "#/entities/UserProfile"
       },
       "description": "Owner-isolated user profile and global notification threshold settings."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": {
+        "$ref": "#/entities/UserPreference"
+      },
+      "description": "Owner-isolated observatory theme and refresh preferences."
+    },
+    "/users/{userId}/saved_predictions/{predictionId}": {
+      "schema": {
+        "$ref": "#/entities/SavedPredictionSnapshot"
+      },
+      "description": "User-saved 24-hour prediction and evaluation snapshots."
+    },
+    "/users/{userId}/saved_events/{eventId}": {
+      "schema": {
+        "$ref": "#/entities/SavedSolarEvent"
+      },
+      "description": "User-bookmarked solar flare events."
     },
     "/users/{userId}/alerts/{alertId}": {
       "schema": {
@@ -237,7 +695,37 @@
       "schema": {
         "$ref": "#/entities/SavedPredictionSnapshot"
       },
-      "description": "User-saved prediction and model evaluation snapshots."
+      "description": "Legacy alias for user-saved prediction snapshots."
+    },
+    "/solar_observations/{observationId}": {
+      "schema": {
+        "$ref": "#/entities/SolarObservationRecord"
+      },
+      "description": "Official NOAA GOES solar X-ray observation records."
+    },
+    "/solar_events/{eventId}": {
+      "schema": {
+        "$ref": "#/entities/SolarEventRecord"
+      },
+      "description": "Official NASA DONKI / NOAA flare event records."
+    },
+    "/predictions/{predictionId}": {
+      "schema": {
+        "$ref": "#/entities/OfficialPredictionRecord"
+      },
+      "description": "Official AI model 24h flare prediction records."
+    },
+    "/model_evaluations/{evaluationId}": {
+      "schema": {
+        "$ref": "#/entities/ModelEvaluationRecord"
+      },
+      "description": "Official chronological holdout model evaluation records."
+    },
+    "/system_status/{statusId}": {
+      "schema": {
+        "$ref": "#/entities/SystemStatusRecord"
+      },
+      "description": "Admin-only system ingestion and prediction service health logs."
     }
   }
 }

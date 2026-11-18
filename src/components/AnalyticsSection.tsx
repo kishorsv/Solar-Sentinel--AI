@@ -78,10 +78,13 @@ export function AnalyticsSection({ data, onRequireSignIn }: AnalyticsSectionProp
       await savePredictionSnapshot(user.uid, {
         title: `24h Forecast (${prediction.riskLevel}) — ${data.fetchedAt.slice(0, 16).replace('T', ' ')} UTC`,
         predictedProbabilityPct: prediction.predictedProbability24h * 100,
+        persistenceBaselinePct: prediction.persistenceBaseline24h * 100,
         riskLevel: prediction.riskLevel,
+        modelVersion: prediction.modelVersion || 'solar-sentinel-gbdt-v2.0',
         brierScore: aiM.brierScore,
         tss: aiM.tss,
         currentFluxWm2: currentFlux.longFluxWm2,
+        predictionTimestamp: data.fetchedAt,
       });
       setSnapshotSavedMsg('Snapshot saved to your account.');
       setTimeout(() => setSnapshotSavedMsg(null), 4000);
@@ -103,9 +106,9 @@ export function AnalyticsSection({ data, onRequireSignIn }: AnalyticsSectionProp
             Model Performance &amp; Historical Analytics
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-            Strict chronological evaluation ({evaluation.trainSamples} train / 24h embargo /{' '}
-            {evaluation.testSamples} holdout test windows) comparing Solar Sentinel AI against the
-            persistence baseline.
+            Strict chronological evaluation ({evaluation.trainSamples.toLocaleString()} train /{' '}
+            {evaluation.splits ? `${evaluation.splits.embargoHours}h embargo / ${evaluation.splits.validationSamples.toLocaleString()} validation / ${evaluation.splits.embargoHours}h embargo / ` : '24h embargo / '}
+            {evaluation.testSamples.toLocaleString()} untouched holdout test windows) on multi-year NOAA NGDC GOES data.
           </p>
         </div>
 
@@ -202,27 +205,31 @@ export function AnalyticsSection({ data, onRequireSignIn }: AnalyticsSectionProp
                   </td>
                 </tr>
                 <tr>
-                  <td className="py-2.5 px-3 font-sans text-slate-800 dark:text-slate-200">ROC-AUC</td>
+                  <td className="py-2.5 px-3 font-sans text-slate-800 dark:text-slate-200">
+                    ROC-AUC / PR-AUC
+                  </td>
                   <td className="py-2.5 px-3 text-right text-slate-900 dark:text-slate-100">
-                    {aiM.rocAuc.toFixed(3)}
+                    {aiM.rocAuc.toFixed(3)} / {aiM.prAuc !== undefined ? aiM.prAuc.toFixed(3) : '—'}
                   </td>
                   <td className="py-2.5 px-3 text-right text-slate-600 dark:text-slate-300">
-                    {persM.rocAuc.toFixed(3)}
+                    {persM.rocAuc.toFixed(3)} / {persM.prAuc !== undefined ? persM.prAuc.toFixed(3) : '—'}
                   </td>
                   <td className="py-2.5 px-3 text-right text-sky-600 dark:text-[#37BFFF]">
                     {aiM.rocAuc - persM.rocAuc >= 0 ? '+' : ''}
-                    {(aiM.rocAuc - persM.rocAuc).toFixed(3)}
+                    {(aiM.rocAuc - persM.rocAuc).toFixed(3)} ROC
                   </td>
                 </tr>
                 <tr>
                   <td className="py-2.5 px-3 font-sans text-slate-800 dark:text-slate-200">
-                    Precision / Recall
+                    Precision / Recall / False Alarm Rate
                   </td>
                   <td className="py-2.5 px-3 text-right text-slate-900 dark:text-slate-100">
-                    {(aiM.precision * 100).toFixed(0)}% / {(aiM.recall * 100).toFixed(0)}%
+                    {(aiM.precision * 100).toFixed(0)}% / {(aiM.recall * 100).toFixed(0)}% /{' '}
+                    {aiM.falseAlarmRate !== undefined ? `${(aiM.falseAlarmRate * 100).toFixed(1)}%` : '—'}
                   </td>
                   <td className="py-2.5 px-3 text-right text-slate-600 dark:text-slate-300">
-                    {(persM.precision * 100).toFixed(0)}% / {(persM.recall * 100).toFixed(0)}%
+                    {(persM.precision * 100).toFixed(0)}% / {(persM.recall * 100).toFixed(0)}% /{' '}
+                    {persM.falseAlarmRate !== undefined ? `${(persM.falseAlarmRate * 100).toFixed(1)}%` : '—'}
                   </td>
                   <td className="py-2.5 px-3 text-right text-slate-500 dark:text-slate-400">
                     τ = {(aiM.threshold * 100).toFixed(0)}%
@@ -231,6 +238,29 @@ export function AnalyticsSection({ data, onRequireSignIn }: AnalyticsSectionProp
               </tbody>
             </table>
           </div>
+
+          {evaluation.splits && evaluation.validationMetrics && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-3">
+              <div>
+                <div className="text-slate-500 dark:text-slate-400 font-sans">Train Window (60%)</div>
+                <div className="text-slate-800 dark:text-slate-200 mt-0.5">
+                  {evaluation.splits.trainPeriod[0].slice(0, 10)} → {evaluation.splits.trainPeriod[1].slice(0, 10)}
+                </div>
+              </div>
+              <div>
+                <div className="text-slate-500 dark:text-slate-400 font-sans">Validation (20% · τ &amp; Platt fit)</div>
+                <div className="text-slate-800 dark:text-slate-200 mt-0.5">
+                  Brier {evaluation.validationMetrics.brierScore.toFixed(4)} · TSS {evaluation.validationMetrics.tss.toFixed(3)}
+                </div>
+              </div>
+              <div>
+                <div className="text-slate-500 dark:text-slate-400 font-sans">Untouched Test (20%)</div>
+                <div className="text-[#FF7518] dark:text-[#FFC857] mt-0.5">
+                  {evaluation.splits.testPeriod[0].slice(0, 10)} → {evaluation.splits.testPeriod[1].slice(0, 10)}
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-4 pt-1 text-xs font-mono">
             <div className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-1">

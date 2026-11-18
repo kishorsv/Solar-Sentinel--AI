@@ -3,6 +3,7 @@ import express from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import { solarRouter } from './server/routes/solar.ts';
+import { modelRouter, startModelScoringScheduler } from './server/routes/model.ts';
 import { startNoaaAutoRefresh } from './server/services/noaaService.ts';
 import { startNasaAutoRefresh } from './server/services/nasaService.ts';
 
@@ -41,6 +42,7 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.use('/api/solar', solarRouter);
+app.use('/api/model', modelRouter);
 
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
@@ -61,7 +63,9 @@ async function startServer() {
     console.log(`Solar Sentinel AI server running on http://0.0.0.0:${PORT}`);
     startNoaaAutoRefresh();
     startNasaAutoRefresh();
+    startModelScoringScheduler();
   });
 }
 
 void startServer();
+

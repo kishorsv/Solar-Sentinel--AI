@@ -5,6 +5,7 @@ interface NavbarProps {
   onLaunchDashboard: () => void;
   onOpenAuth: () => void;
   userLabel: string | null;
+  userPhotoUrl?: string | null;
 }
 
 const LANDING_LINKS = [
@@ -15,7 +16,7 @@ const LANDING_LINKS = [
   { label: 'Architecture', href: '#architecture' },
 ];
 
-export function Navbar({ onLaunchDashboard, onOpenAuth, userLabel }: NavbarProps) {
+export function Navbar({ onLaunchDashboard, onOpenAuth, userLabel, userPhotoUrl }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
@@ -43,9 +44,16 @@ export function Navbar({ onLaunchDashboard, onOpenAuth, userLabel }: NavbarProps
           <button
             type="button"
             onClick={onOpenAuth}
-            className="whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-[#37BFFF] hover:text-[#050816] dark:hover:text-[#F5F7FF] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-[#37BFFF] hover:text-[#050816] dark:hover:text-[#F5F7FF] transition-colors cursor-pointer"
           >
-            {userLabel ? userLabel : 'Sign In'}
+            {userPhotoUrl && (
+              <img
+                src={userPhotoUrl}
+                alt={userLabel || 'User avatar'}
+                className="w-5 h-5 rounded-full object-cover border border-slate-300 dark:border-slate-700"
+              />
+            )}
+            <span>{userLabel ? userLabel : 'Sign In'}</span>
           </button>
         </nav>
 
@@ -88,9 +96,16 @@ export function Navbar({ onLaunchDashboard, onOpenAuth, userLabel }: NavbarProps
               setMobileOpen(false);
               onOpenAuth();
             }}
-            className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0B1026]"
+            className="w-full flex items-center gap-2 text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0B1026]"
           >
-            {userLabel ? `Account (${userLabel})` : 'Sign In'}
+            {userPhotoUrl && (
+              <img
+                src={userPhotoUrl}
+                alt={userLabel || 'User avatar'}
+                className="w-5 h-5 rounded-full object-cover"
+              />
+            )}
+            <span>{userLabel ? `Account (${userLabel})` : 'Sign In'}</span>
           </button>
           <button
             type="button"

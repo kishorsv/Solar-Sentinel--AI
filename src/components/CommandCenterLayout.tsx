@@ -6,10 +6,13 @@ import {
   BarChart3,
   Bell,
   Bookmark,
+  BookmarkCheck,
   Check,
   Cpu,
+  Database,
   Flame,
   Home,
+  Image as ImageIcon,
   Info,
   LayoutDashboard,
   LogOut,
@@ -29,7 +32,6 @@ import {
   Sun,
   Trash2,
   User,
-  UserCheck,
   X,
   Zap,
 } from 'lucide-react';
@@ -52,9 +54,11 @@ import {
   acknowledgeUserNotification,
   createUserAlertRule,
   deleteSavedSnapshot,
+  deleteSavedSolarEvent,
   deleteUserAlertRule,
   deleteUserNotification,
   recordAlertNotification,
+  saveSolarEventBookmark,
   toggleUserAlertRule,
   updateUserProfileSettings,
 } from '../lib/firestoreStore';
@@ -63,7 +67,11 @@ import { PredictionRiskSection } from './PredictionRiskSection';
 import { AnalyticsSection } from './AnalyticsSection';
 import { AboutSection } from './AboutSection';
 import { SunCoronaVisualizer } from './SunCoronaVisualizer';
+import { AuthPanel } from './AuthPanel';
+import { AdminMonitorSection } from './AdminMonitorSection';
 import type {
+  ModelHealthResponse,
+  ModelHistoryEntry,
   NasaFlaresApiResponse,
   NoaaXrayApiResponse,
   RiskLevel,
@@ -79,7 +87,8 @@ export type DashboardTab =
   | 'risk'
   | 'notifications'
   | 'profile'
-  | 'settings';
+  | 'settings'
+  | 'admin';
 
 interface CommandCenterLayoutProps {
   activeTab: DashboardTab;
@@ -88,6 +97,8 @@ interface CommandCenterLayoutProps {
   telemetry: SolarTelemetryResponse | null;
   xrayData?: NoaaXrayApiResponse | null;
   flaresData?: NasaFlaresApiResponse | null;
+  modelHealth?: ModelHealthResponse | null;
+  modelHistory?: ModelHistoryEntry[];
   flaresLoading?: boolean;
   flaresError?: string | null;
   flareDateRange?: { startDate: string; endDate: string };
@@ -106,6 +117,7 @@ const SIDEBAR_ITEMS: {
   id: DashboardTab;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
+  adminOnly?: boolean;
 }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'live', label: 'Live Solar Monitoring', icon: Activity },
@@ -116,6 +128,7 @@ const SIDEBAR_ITEMS: {
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'profile', label: 'Profile', icon: User },
   { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'admin', label: 'Admin Monitor', icon: Database, adminOnly: true },
 ];
 
 function getRiskVisual(riskLevel: RiskLevel) {
@@ -158,6 +171,8 @@ export function CommandCenterLayout({
   telemetry,
   xrayData = null,
   flaresData = null,
+  modelHealth = null,
+  modelHistory = [],
   flaresLoading = false,
   flaresError = null,
   flareDateRange,
@@ -173,13 +188,14 @@ export function CommandCenterLayout({
 }: CommandCenterLayoutProps) {
   const {
     user,
-    authError,
+    isAdmin,
     profile,
     alerts,
     notifications,
     savedReports,
-    signInWithGoogle,
+    savedEvents,
     signOutUser,
+    deleteAccount,
   } = useAuth();
 
   const shouldReduceMotion = useReducedMotion();
@@ -189,6 +205,7 @@ export function CommandCenterLayout({
   // Solar Events explorer filters
   const [eventsClassFilter, setEventsClassFilter] = useState<'ALL' | 'M+' | 'X' | 'C+'>('M+');
   const [eventsSearch, setEventsSearch] = useState('');
+  const [eventBookmarkMsg, setEventBookmarkMsg] = useState<string | null>(null);
 
   // Alerts & Notifications state
   const [ruleName, setRuleName] = useState('');
@@ -200,28 +217,58 @@ export function CommandCenterLayout({
 
   // Profile & Settings form state
   const [displayName, setDisplayName] = useState('');
+  const [photoURL, setPhotoURL] = useState('');
   const [organization, setOrganization] = useState('');
+  const [preferredTheme, setPreferredTheme] = useState<'dark' | 'light'>(
+    isDarkTheme ? 'dark' : 'light'
+  );
   const [notificationEmail, setNotificationEmail] = useState('');
   const [emailNotificationsEnabled, setEmailNotificationsEnabled] = useState(false);
   const [alertThresholdPct, setAlertThresholdPct] = useState(35);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileStatusMsg, setProfileStatusMsg] = useState<string | null>(null);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   useEffect(() => {
     if (profile) {
       setDisplayName(profile.displayName || user?.displayName || '');
+      setPhotoURL(profile.photoURL || user?.photoURL || '');
       setOrganization(profile.organization || '');
+      setPreferredTheme(profile.preferredTheme === 'light' ? 'light' : 'dark');
       setNotificationEmail(profile.notificationEmail || profile.email || user?.email || '');
       setEmailNotificationsEnabled(Boolean(profile.emailNotificationsEnabled));
       setAlertThresholdPct(profile.alertThresholdPct ?? 35);
     } else if (user) {
       setDisplayName(user.displayName || '');
+      setPhotoURL(user.photoURL || '');
       setNotificationEmail(user.email || '');
     }
   }, [profile, user]);
 
   const unreadCount = notifications.filter((n) => !n.acknowledged).length;
+  const visibleSidebarItems = useMemo(
+    () => SIDEBAR_ITEMS.filter((item) => !item.adminOnly || isAdmin),
+    [isAdmin]
+  );
   const activeLabel = SIDEBAR_ITEMS.find((i) => i.id === activeTab)?.label ?? 'Overview';
+  const savedEventIds = useMemo(
+    () => new Set(savedEvents.map((e) => e.eventId)),
+    [savedEvents]
+  );
+  const isVerifiedSession = Boolean(user && user.emailVerified);
+
+  const formatTimestamp = (ts: unknown): string => {
+    if (
+      ts &&
+      typeof ts === 'object' &&
+      'toDate' in ts &&
+      typeof (ts as { toDate: () => Date }).toDate === 'function'
+    ) {
+      return (ts as { toDate: () => Date }).toDate().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+    }
+    return 'Active Session';
+  };
 
   const mxFlares = useMemo(() => {
     return (telemetry?.recentFlares ?? []).filter(
@@ -328,14 +375,16 @@ export function CommandCenterLayout({
   };
 
   const handleRunAlertCheck = async () => {
-    if (!user || !telemetry) return;
+    if (!user || !user.emailVerified || !telemetry) return;
     const probPct = telemetry.prediction.predictedProbability24h * 100;
     const currentRisk = telemetry.prediction.riskLevel;
+    const windowKey = telemetry.fetchedAt.slice(0, 13);
     const matched = alerts.filter((a) => a.active && probPct >= a.probabilityThreshold);
     if (matched.length === 0) {
       await recordAlertNotification(user.uid, {
         alertId: 'manual_check',
         alertName: 'Live Threshold Evaluation',
+        dedupeKey: `manual_${windowKey}`,
         riskLevel: currentRisk,
         probabilityPct: probPct,
         channel: emailNotificationsEnabled ? 'email' : 'dashboard',
@@ -344,37 +393,83 @@ export function CommandCenterLayout({
       setAlertStatusMsg('Verification check logged to Notification History.');
       return;
     }
+    let sentCount = 0;
     for (const r of matched) {
-      await recordAlertNotification(user.uid, {
+      const id = await recordAlertNotification(user.uid, {
         alertId: r.id,
         alertName: r.name,
+        dedupeKey: `rule_${r.id}_${windowKey}`,
         riskLevel: currentRisk,
         probabilityPct: probPct,
         channel: r.emailNotify && emailNotificationsEnabled ? 'email' : 'dashboard',
         message: `Alert "${r.name}" triggered at ${probPct.toFixed(1)}% (threshold ${r.probabilityThreshold}%).`,
       });
+      if (id) sentCount++;
     }
-    setAlertStatusMsg(`Dispatched ${matched.length} alert(s).`);
+    setAlertStatusMsg(
+      sentCount > 0
+        ? `Dispatched ${sentCount} new alert(s).`
+        : 'Matching rules already alerted for this hourly forecast window.'
+    );
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || !user.emailVerified) return;
     setSavingProfile(true);
     setProfileStatusMsg(null);
     try {
-      await updateUserProfileSettings(user.uid, {
-        displayName: displayName || user.displayName || 'Solar Operator',
-        organization,
-        emailNotificationsEnabled,
-        alertThresholdPct,
-        notificationEmail: notificationEmail || user.email || '',
-      });
+      await updateUserProfileSettings(
+        user.uid,
+        {
+          displayName: displayName || user.displayName || 'Solar Operator',
+          photoURL,
+          organization,
+          preferredTheme,
+          emailNotificationsEnabled,
+          alertThresholdPct,
+          notificationEmail: notificationEmail || user.email || '',
+        },
+        user
+      );
+      if ((preferredTheme === 'dark') !== isDarkTheme) {
+        onToggleTheme();
+      }
       setProfileStatusMsg('Profile & notification preferences updated.');
     } catch (err) {
       setProfileStatusMsg(err instanceof Error ? err.message : 'Unable to update profile.');
     } finally {
       setSavingProfile(false);
+    }
+  };
+
+  const handleBookmarkEvent = async (ev: {
+    id: string;
+    classType: string;
+    beginTime: string;
+    peakTime: string | null;
+    peakFluxWm2: number | null;
+    source: string;
+    activeRegionNum: number | null;
+  }) => {
+    if (!user || !user.emailVerified) {
+      handleSelectSidebar('profile');
+      return;
+    }
+    try {
+      await saveSolarEventBookmark(user.uid, {
+        id: ev.id,
+        flareClass: ev.classType,
+        beginTime: ev.beginTime,
+        peakTime: ev.peakTime,
+        peakFluxWm2: ev.peakFluxWm2 ?? 0,
+        source: ev.source,
+        activeRegion: ev.activeRegionNum,
+      });
+      setEventBookmarkMsg(`Bookmarked ${ev.classType} flare (${ev.beginTime.slice(0, 10)}) to your profile.`);
+      setTimeout(() => setEventBookmarkMsg(null), 3500);
+    } catch (err) {
+      setEventBookmarkMsg(err instanceof Error ? err.message : 'Failed to bookmark event.');
     }
   };
 
@@ -419,7 +514,7 @@ export function CommandCenterLayout({
         </div>
 
         <nav className="flex-1 overflow-y-auto px-2.5 py-4 space-y-1">
-          {SIDEBAR_ITEMS.map((item) => {
+          {visibleSidebarItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
             return (
@@ -488,7 +583,7 @@ export function CommandCenterLayout({
               </button>
             </div>
             <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-              {SIDEBAR_ITEMS.map((item) => {
+              {visibleSidebarItems.map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
                 return (
@@ -589,8 +684,16 @@ export function CommandCenterLayout({
               onClick={() => handleSelectSidebar('profile')}
               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#FF7518] to-[#FFC857] text-[#03040A] text-xs font-semibold cursor-pointer"
             >
-              <User className="w-3.5 h-3.5" />
-              <span className="truncate max-w-[100px]">
+              {(photoURL || user?.photoURL) ? (
+                <img
+                  src={photoURL || user?.photoURL || ''}
+                  alt={profile?.displayName || 'User'}
+                  className="w-4 h-4 rounded-full object-cover"
+                />
+              ) : (
+                <User className="w-3.5 h-3.5" />
+              )}
+              <span className="truncate max-w-[110px]">
                 {user ? profile?.displayName || user.displayName || 'Profile' : 'Sign In'}
               </span>
             </button>
@@ -653,6 +756,13 @@ export function CommandCenterLayout({
                       <span className="text-slate-400 hidden sm:inline">·</span>
                       <span className="text-slate-500 dark:text-slate-400">
                         NASA DONKI: {telemetry?.sources.nasaDonki.status ?? '—'}
+                      </span>
+                      <span className="text-slate-400 hidden sm:inline">·</span>
+                      <span className="text-slate-500 dark:text-slate-400">
+                        ML Model:{' '}
+                        <span className={modelHealth?.modelLoaded ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-[#FFC857]'}>
+                          {modelHealth?.modelVersion ?? telemetry?.prediction.modelVersion ?? 'GBDT'} ({modelHealth?.status ?? 'ready'})
+                        </span>
                       </span>
                     </div>
                     <div className="font-mono text-slate-500 dark:text-slate-400">
@@ -1050,6 +1160,8 @@ export function CommandCenterLayout({
               {activeTab === 'predictions' && (
                 <PredictionRiskSection
                   data={telemetry}
+                  modelHealth={modelHealth}
+                  modelHistory={modelHistory}
                   onOpenAlerts={() => handleSelectSidebar('notifications')}
                 />
               )}
@@ -1155,6 +1267,12 @@ export function CommandCenterLayout({
                     </div>
                   </div>
 
+                  {eventBookmarkMsg && (
+                    <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-600 dark:text-emerald-300">
+                      {eventBookmarkMsg}
+                    </div>
+                  )}
+
                   <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
                     <div className="overflow-x-auto max-h-[480px] overflow-y-auto">
                       <table className="w-full text-left border-collapse text-xs">
@@ -1167,51 +1285,74 @@ export function CommandCenterLayout({
                             <th className="py-3 px-4 text-right">Region</th>
                             <th className="py-3 px-4">Location</th>
                             <th className="py-3 px-4">Source</th>
+                            <th className="py-3 px-4 text-right">Save</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 font-mono tabular-nums">
                           {flaresLoading ? (
                             <tr>
-                              <td colSpan={7} className="py-10 text-center text-slate-400 font-sans">
+                              <td colSpan={8} className="py-10 text-center text-slate-400 font-sans">
                                 Fetching flare records for selected dates...
                               </td>
                             </tr>
                           ) : filteredEvents.length === 0 ? (
                             <tr>
-                              <td colSpan={7} className="py-10 text-center text-slate-400 font-sans">
+                              <td colSpan={8} className="py-10 text-center text-slate-400 font-sans">
                                 No solar flare events match your selected date range and filter criteria.
                               </td>
                             </tr>
                           ) : (
-                            filteredEvents.map((ev) => (
-                              <tr key={ev.id} className="hover:bg-slate-50 dark:hover:bg-[#111836]/60">
-                                <td className="py-2.5 px-4">{ev.beginTime.slice(0, 16).replace('T', ' ')}</td>
-                                <td className="py-2.5 px-4">
-                                  {ev.peakTime ? ev.peakTime.slice(0, 16).replace('T', ' ') : '—'}
-                                </td>
-                                <td
-                                  className={`py-2.5 px-4 font-semibold ${
-                                    ev.classLetter === 'X'
-                                      ? 'text-rose-500'
-                                      : ev.classLetter === 'M'
-                                        ? 'text-[#FF7518]'
-                                        : ev.classLetter === 'C'
-                                          ? 'text-amber-500'
-                                          : 'text-slate-400'
-                                  }`}
-                                >
-                                  {ev.classType}
-                                </td>
-                                <td className="py-2.5 px-4 text-right">
-                                  {ev.peakFluxWm2 !== null ? ev.peakFluxWm2.toExponential(2) : 'N/A'}
-                                </td>
-                                <td className="py-2.5 px-4 text-right">
-                                  {ev.activeRegionNum ? `AR ${ev.activeRegionNum}` : '—'}
-                                </td>
-                                <td className="py-2.5 px-4">{ev.sourceLocation || '—'}</td>
-                                <td className="py-2.5 px-4 font-sans text-slate-500 dark:text-slate-400">{ev.source}</td>
-                              </tr>
-                            ))
+                            filteredEvents.map((ev) => {
+                              const isBookmarked = savedEventIds.has(ev.id);
+                              return (
+                                <tr key={ev.id} className="hover:bg-slate-50 dark:hover:bg-[#111836]/60">
+                                  <td className="py-2.5 px-4">{ev.beginTime.slice(0, 16).replace('T', ' ')}</td>
+                                  <td className="py-2.5 px-4">
+                                    {ev.peakTime ? ev.peakTime.slice(0, 16).replace('T', ' ') : '—'}
+                                  </td>
+                                  <td
+                                    className={`py-2.5 px-4 font-semibold ${
+                                      ev.classLetter === 'X'
+                                        ? 'text-rose-500'
+                                        : ev.classLetter === 'M'
+                                          ? 'text-[#FF7518]'
+                                          : ev.classLetter === 'C'
+                                            ? 'text-amber-500'
+                                            : 'text-slate-400'
+                                    }`}
+                                  >
+                                    {ev.classType}
+                                  </td>
+                                  <td className="py-2.5 px-4 text-right">
+                                    {ev.peakFluxWm2 !== null ? ev.peakFluxWm2.toExponential(2) : 'N/A'}
+                                  </td>
+                                  <td className="py-2.5 px-4 text-right">
+                                    {ev.activeRegionNum ? `AR ${ev.activeRegionNum}` : '—'}
+                                  </td>
+                                  <td className="py-2.5 px-4">{ev.sourceLocation || '—'}</td>
+                                  <td className="py-2.5 px-4 font-sans text-slate-500 dark:text-slate-400">{ev.source}</td>
+                                  <td className="py-2.5 px-4 text-right">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleBookmarkEvent(ev)}
+                                      title={isBookmarked ? 'Saved to profile' : 'Bookmark flare event'}
+                                      className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-sans cursor-pointer ${
+                                        isBookmarked
+                                          ? 'bg-emerald-500/15 text-emerald-400'
+                                          : 'border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-300 hover:border-[#FF7518]'
+                                      }`}
+                                    >
+                                      {isBookmarked ? (
+                                        <BookmarkCheck className="w-3.5 h-3.5" />
+                                      ) : (
+                                        <Bookmark className="w-3.5 h-3.5" />
+                                      )}
+                                      {isBookmarked ? 'Saved' : 'Save'}
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })
                           )}
                         </tbody>
                       </table>
@@ -1478,7 +1619,7 @@ export function CommandCenterLayout({
                         Notifications &amp; Early Warning Rules
                       </h2>
                     </div>
-                    {user && (
+                    {isVerifiedSession && (
                       <button
                         type="button"
                         onClick={handleRunAlertCheck}
@@ -1489,20 +1630,12 @@ export function CommandCenterLayout({
                     )}
                   </div>
 
-                  {!user ? (
-                    <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-8 text-center space-y-4">
-                      <p className="text-sm text-slate-600 dark:text-slate-300">
-                        Sign in with Google to configure persistent flare probability alerts and
-                        notification history in Cloud Firestore.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={signInWithGoogle}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-gradient-to-r from-[#FF7518] to-[#FFC857] text-[#03040A] text-xs font-semibold cursor-pointer"
-                      >
-                        <UserCheck className="w-4 h-4" />
-                        Sign In with Google
-                      </button>
+                  {!isVerifiedSession || !user ? (
+                    <div className="max-w-[680px]">
+                      <AuthPanel
+                        title="Sign In to Manage Alert Rules"
+                        subtitle="Sign in with Google or verified email credentials to create owner-isolated flare threshold alerts and view dispatch history."
+                      />
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -1677,141 +1810,265 @@ export function CommandCenterLayout({
                     </h2>
                   </div>
 
-                  {!user ? (
-                    <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-8 space-y-4">
-                      <h3 className="font-display text-lg font-semibold">Sign in with Google</h3>
-                      <p className="text-sm text-slate-600 dark:text-slate-400">
-                        Manage your personal flare alert thresholds, email preferences, and saved
-                        model evaluation snapshots securely via Firebase Authentication.
-                      </p>
-                      {authError && (
-                        <div className="p-3 rounded bg-rose-500/10 border border-rose-500/30 text-xs text-rose-500">
-                          {authError}
-                        </div>
-                      )}
-                      <button
-                        type="button"
-                        onClick={signInWithGoogle}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-gradient-to-r from-[#FF7518] to-[#FFC857] text-[#03040A] text-xs font-semibold cursor-pointer"
-                      >
-                        <UserCheck className="w-4 h-4" />
-                        Continue with Google
-                      </button>
+                  {!isVerifiedSession || !user ? (
+                    <div className="max-w-[680px]">
+                      <AuthPanel />
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-                      <form
-                        onSubmit={handleSaveProfile}
-                        className="md:col-span-6 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4"
-                      >
-                        <div className="flex items-center justify-between">
+                      <div className="md:col-span-6 space-y-5">
+                        <form
+                          onSubmit={handleSaveProfile}
+                          className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4"
+                        >
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              {(photoURL || user.photoURL) ? (
+                                <img
+                                  src={photoURL || user.photoURL || ''}
+                                  alt={displayName || 'Operator'}
+                                  className="w-10 h-10 rounded-full object-cover border border-slate-300 dark:border-slate-700 shrink-0"
+                                />
+                              ) : (
+                                <div className="w-10 h-10 rounded-full bg-[#FF7518]/20 text-[#FF7518] flex items-center justify-center font-semibold text-sm shrink-0">
+                                  {(displayName || user.email || 'O').slice(0, 1).toUpperCase()}
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <div className="text-sm font-semibold truncate">{user.email}</div>
+                                <div className="text-[11px] font-mono text-slate-400">
+                                  {isAdmin ? 'Administrator · ' : 'Operator · '}
+                                  Joined {formatTimestamp(profile?.createdAt)}
+                                </div>
+                                <div className="text-[11px] font-mono text-slate-500">
+                                  Last Login: {formatTimestamp(profile?.lastLoginAt)}
+                                </div>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={signOutUser}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs shrink-0 cursor-pointer"
+                            >
+                              <LogOut className="w-3.5 h-3.5" />
+                              Sign Out
+                            </button>
+                          </div>
+
+                          {profileStatusMsg && (
+                            <div className="p-2.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-500">
+                              {profileStatusMsg}
+                            </div>
+                          )}
+
                           <div>
-                            <div className="text-sm font-semibold">{user.email}</div>
-                            <div className="text-xs text-slate-400">Verified Firebase Session</div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={signOutUser}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs cursor-pointer"
-                          >
-                            <LogOut className="w-3.5 h-3.5" />
-                            Sign Out
-                          </button>
-                        </div>
-
-                        {profileStatusMsg && (
-                          <div className="p-2.5 rounded bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-500">
-                            {profileStatusMsg}
-                          </div>
-                        )}
-
-                        <div>
-                          <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">
-                            Display Name
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            maxLength={80}
-                            value={displayName}
-                            onChange={(e) => setDisplayName(e.target.value)}
-                            className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 text-xs"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">
-                            Organization
-                          </label>
-                          <input
-                            type="text"
-                            maxLength={120}
-                            value={organization}
-                            onChange={(e) => setOrganization(e.target.value)}
-                            className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 text-xs"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">
-                            Notification Email
-                          </label>
-                          <div className="relative">
-                            <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                            <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">
+                              Display Name
+                            </label>
                             <input
-                              type="email"
-                              maxLength={160}
-                              value={notificationEmail}
-                              onChange={(e) => setNotificationEmail(e.target.value)}
-                              className="w-full pl-8 pr-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 text-xs"
+                              type="text"
+                              required
+                              maxLength={80}
+                              value={displayName}
+                              onChange={(e) => setDisplayName(e.target.value)}
+                              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 text-xs"
                             />
                           </div>
-                        </div>
 
-                        <button
-                          type="submit"
-                          disabled={savingProfile}
-                          className="px-4 py-2 rounded-lg bg-[#FF7518] text-[#03040A] text-xs font-semibold cursor-pointer"
-                        >
-                          {savingProfile ? 'Saving...' : 'Save Profile'}
-                        </button>
-                      </form>
-
-                      <div className="md:col-span-6 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
-                        <h3 className="font-display text-base font-semibold">
-                          Saved Prediction Snapshots
-                        </h3>
-                        {savedReports.length === 0 ? (
-                          <div className="py-10 text-center text-xs text-slate-400 space-y-2">
-                            <Bookmark className="w-5 h-5 mx-auto text-slate-500" />
-                            <p>No saved snapshots yet. Save one from the Analytics view.</p>
+                          <div>
+                            <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">
+                              Profile Photo URL
+                            </label>
+                            <div className="relative">
+                              <ImageIcon className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                              <input
+                                type="url"
+                                maxLength={500}
+                                value={photoURL}
+                                onChange={(e) => setPhotoURL(e.target.value)}
+                                placeholder="https://..."
+                                className="w-full pl-8 pr-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 text-xs"
+                              />
+                            </div>
                           </div>
-                        ) : (
-                          <div className="space-y-2.5">
-                            {savedReports.map((rep) => (
-                              <div
-                                key={rep.id}
-                                className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3"
+
+                          <div>
+                            <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">
+                              Organization
+                            </label>
+                            <input
+                              type="text"
+                              maxLength={120}
+                              value={organization}
+                              onChange={(e) => setOrganization(e.target.value)}
+                              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 text-xs"
+                            />
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">
+                                Preferred Theme
+                              </label>
+                              <select
+                                value={preferredTheme}
+                                onChange={(e) => setPreferredTheme(e.target.value as 'dark' | 'light')}
+                                className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 text-xs"
                               >
-                                <div className="min-w-0">
-                                  <div className="text-xs font-semibold truncate">{rep.title}</div>
-                                  <div className="text-[11px] font-mono text-slate-400">
-                                    P(M+): {rep.predictedProbabilityPct.toFixed(1)}% · Brier:{' '}
-                                    {rep.brierScore.toFixed(3)} · TSS: {rep.tss.toFixed(3)}
-                                  </div>
-                                </div>
+                                <option value="dark">Midnight Space (Dark)</option>
+                                <option value="light">Solar Lab (Light)</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">
+                                Notification Email
+                              </label>
+                              <div className="relative">
+                                <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                                <input
+                                  type="email"
+                                  maxLength={160}
+                                  value={notificationEmail}
+                                  onChange={(e) => setNotificationEmail(e.target.value)}
+                                  className="w-full pl-8 pr-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 text-xs"
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          <button
+                            type="submit"
+                            disabled={savingProfile}
+                            className="px-4 py-2 rounded-lg bg-[#FF7518] text-[#03040A] text-xs font-semibold cursor-pointer"
+                          >
+                            {savingProfile ? 'Saving...' : 'Save Profile'}
+                          </button>
+                        </form>
+
+                        {/* 2-Step Account Deletion */}
+                        <div className="bg-rose-50/70 dark:bg-rose-950/20 border border-rose-300 dark:border-rose-900/60 rounded-xl p-4 space-y-2.5">
+                          <div className="text-xs font-semibold text-rose-700 dark:text-rose-300">
+                            Account Deletion &amp; Privacy Erasure
+                          </div>
+                          {!confirmDeleteOpen ? (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteOpen(true)}
+                              className="px-3.5 py-1.5 rounded-lg border border-rose-400 dark:border-rose-800 text-xs font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-600 hover:text-white transition-colors cursor-pointer"
+                            >
+                              Delete My Account &amp; Firestore Data
+                            </button>
+                          ) : (
+                            <div className="space-y-2">
+                              <p className="text-[11px] text-rose-700 dark:text-rose-200">
+                                This permanently erases your profile, preferences, alert rules,
+                                notifications, saved predictions, bookmarked events, and login
+                                credentials.
+                              </p>
+                              <div className="flex items-center gap-2">
                                 <button
                                   type="button"
-                                  aria-label={`Delete ${rep.title}`}
-                                  onClick={() => deleteSavedSnapshot(user.uid, rep.id)}
-                                  className="p-1.5 text-slate-400 hover:text-rose-500 cursor-pointer"
+                                  disabled={deletingAccount}
+                                  onClick={async () => {
+                                    setDeletingAccount(true);
+                                    await deleteAccount();
+                                    setDeletingAccount(false);
+                                    setConfirmDeleteOpen(false);
+                                  }}
+                                  className="px-3.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-500 disabled:opacity-60 cursor-pointer"
                                 >
-                                  <Trash2 className="w-4 h-4" />
+                                  {deletingAccount ? 'Deleting...' : 'Confirm Permanent Deletion'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteOpen(false)}
+                                  className="px-3.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs cursor-pointer"
+                                >
+                                  Cancel
                                 </button>
                               </div>
-                            ))}
-                          </div>
-                        )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="md:col-span-6 space-y-5">
+                        <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
+                          <h3 className="font-display text-base font-semibold">
+                            Saved Prediction Snapshots ({savedReports.length})
+                          </h3>
+                          {savedReports.length === 0 ? (
+                            <div className="py-8 text-center text-xs text-slate-400 space-y-2">
+                              <Bookmark className="w-5 h-5 mx-auto text-slate-500" />
+                              <p>No saved snapshots yet. Save one from the Analytics view.</p>
+                            </div>
+                          ) : (
+                            <div className="space-y-2.5">
+                              {savedReports.map((rep) => (
+                                <div
+                                  key={rep.id}
+                                  className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3"
+                                >
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-semibold truncate">{rep.title}</div>
+                                    <div className="text-[11px] font-mono text-slate-400">
+                                      P(M+): {rep.predictedProbabilityPct.toFixed(1)}% · Brier:{' '}
+                                      {rep.brierScore.toFixed(3)} · TSS: {rep.tss.toFixed(3)}
+                                    </div>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    aria-label={`Delete ${rep.title}`}
+                                    onClick={() =>
+                                      deleteSavedSnapshot(user.uid, rep.id, rep.collectionSource)
+                                    }
+                                    className="p-1.5 text-slate-400 hover:text-rose-500 cursor-pointer"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
+                          <h3 className="font-display text-base font-semibold">
+                            Bookmarked Solar Events ({savedEvents.length})
+                          </h3>
+                          {savedEvents.length === 0 ? (
+                            <div className="py-8 text-center text-xs text-slate-400 space-y-2">
+                              <Flame className="w-5 h-5 mx-auto text-slate-500" />
+                              <p>Bookmark solar flare events in the Solar Events Explorer.</p>
+                            </div>
+                          ) : (
+                            <div className="space-y-2.5">
+                              {savedEvents.map((ev) => (
+                                <div
+                                  key={ev.id}
+                                  className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3"
+                                >
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-semibold">
+                                      {ev.flareClass} Flare · {ev.beginTime.slice(0, 16).replace('T', ' ')} UTC
+                                    </div>
+                                    <div className="text-[11px] font-mono text-slate-400">
+                                      Flux {ev.peakFluxWm2.toExponential(2)} W/m² · {ev.source}
+                                    </div>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    aria-label={`Remove ${ev.flareClass}`}
+                                    onClick={() => deleteSavedSolarEvent(user.uid, ev.id)}
+                                    className="p-1.5 text-slate-400 hover:text-rose-500 cursor-pointer"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                   )}
@@ -1954,6 +2211,15 @@ export function CommandCenterLayout({
                   {/* Full Methodology & Architecture Section */}
                   <AboutSection />
                 </div>
+              )}
+
+              {/* TAB 10: ADMIN MONITOR (RBAC PROTECTED) */}
+              {activeTab === 'admin' && (
+                <AdminMonitorSection
+                  telemetry={telemetry}
+                  modelHealth={modelHealth}
+                  modelHistory={modelHistory}
+                />
               )}
             </motion.div>
           </AnimatePresence>

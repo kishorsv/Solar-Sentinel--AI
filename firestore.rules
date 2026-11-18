@@ -28,25 +28,58 @@ service cloud.firestore {
       return isSignedInVerified() && isValidId(userId) && request.auth.uid == userId;
     }
 
+    // Admin access checked strictly against verified identity + trusted admins directory (never mutable profile fields)
+    function isAdmin() {
+      return isSignedInVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        || request.auth.token.email == 'kishukishorsv123@gmail.com'
+      );
+    }
+
     // Validation Blueprints
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll([
-          'uid', 'displayName', 'email', 'emailNotificationsEnabled',
-          'alertThresholdPct', 'createdAt', 'updatedAt'
+          'uid', 'displayName', 'email', 'preferredTheme', 'accountStatus',
+          'emailNotificationsEnabled', 'alertThresholdPct',
+          'createdAt', 'lastLoginAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'uid', 'displayName', 'email', 'organization',
-          'emailNotificationsEnabled', 'alertThresholdPct',
-          'notificationEmail', 'createdAt', 'updatedAt'
+          'uid', 'displayName', 'email', 'photoURL', 'organization',
+          'preferredTheme', 'accountStatus', 'emailNotificationsEnabled',
+          'alertThresholdPct', 'notificationEmail', 'createdAt', 'lastLoginAt', 'updatedAt'
         ])
         && data.uid is string && data.uid == userId && data.uid == request.auth.uid && isValidId(data.uid)
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
         && (!('organization' in data) || (data.organization is string && data.organization.size() <= 120))
         && (!('notificationEmail' in data) || (data.notificationEmail is string && data.notificationEmail.size() <= 160))
+        && data.preferredTheme is string && data.preferredTheme.size() <= 16 && data.preferredTheme in ['dark', 'light']
+        && data.accountStatus is string && data.accountStatus.size() <= 16 && data.accountStatus in ['active', 'suspended']
         && data.emailNotificationsEnabled is bool
         && data.alertThresholdPct is number && data.alertThresholdPct >= 1 && data.alertThresholdPct <= 100
         && data.createdAt is timestamp
+        && data.lastLoginAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPreference(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'preferredTheme', 'emailNotificationsEnabled',
+          'alertThresholdPct', 'autoRefreshSec', 'defaultClassFilter', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'preferredTheme', 'emailNotificationsEnabled',
+          'alertThresholdPct', 'notificationEmail', 'autoRefreshSec',
+          'defaultClassFilter', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.preferredTheme is string && data.preferredTheme.size() <= 16 && data.preferredTheme in ['dark', 'light']
+        && data.emailNotificationsEnabled is bool
+        && data.alertThresholdPct is number && data.alertThresholdPct >= 1 && data.alertThresholdPct <= 100
+        && (!('notificationEmail' in data) || (data.notificationEmail is string && data.notificationEmail.size() <= 160))
+        && data.autoRefreshSec is number && data.autoRefreshSec >= 0 && data.autoRefreshSec <= 3600
+        && data.defaultClassFilter is string && data.defaultClassFilter.size() <= 8 && data.defaultClassFilter in ['ALL', 'C+', 'M+', 'X']
         && data.updatedAt is timestamp;
     }
 
@@ -57,7 +90,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'uid', 'name', 'probabilityThreshold', 'minFlareClass',
-          'emailNotify', 'active', 'createdAt', 'updatedAt'
+          'emailNotify', 'active', 'lastTriggeredKey', 'createdAt', 'updatedAt'
         ])
         && data.uid is string && data.uid == userId && data.uid == request.auth.uid && isValidId(data.uid)
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
@@ -65,6 +98,7 @@ service cloud.firestore {
         && data.minFlareClass is string && data.minFlareClass.size() <= 8 && data.minFlareClass in ['C5', 'M1', 'M5', 'X1']
         && data.emailNotify is bool
         && data.active is bool
+        && (!('lastTriggeredKey' in data) || (data.lastTriggeredKey is string && data.lastTriggeredKey.size() <= 128))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -75,12 +109,13 @@ service cloud.firestore {
           'probabilityPct', 'channel', 'message', 'acknowledged', 'createdAt'
         ])
         && data.keys().hasOnly([
-          'uid', 'alertId', 'alertName', 'riskLevel',
+          'uid', 'alertId', 'alertName', 'dedupeKey', 'riskLevel',
           'probabilityPct', 'channel', 'message', 'acknowledged', 'createdAt'
         ])
         && data.uid is string && data.uid == userId && data.uid == request.auth.uid && isValidId(data.uid)
         && data.alertId is string && isValidId(data.alertId)
         && data.alertName is string && data.alertName.size() >= 1 && data.alertName.size() <= 80
+        && (!('dedupeKey' in data) || (data.dedupeKey is string && data.dedupeKey.size() <= 128))
         && data.riskLevel is string && data.riskLevel.size() <= 16 && data.riskLevel in ['Low', 'Moderate', 'High', 'Critical']
         && data.probabilityPct is number && data.probabilityPct >= 0 && data.probabilityPct <= 100
         && data.channel is string && data.channel.size() <= 16 && data.channel in ['email', 'dashboard']
@@ -95,40 +130,256 @@ service cloud.firestore {
           'brierScore', 'tss', 'currentFluxWm2', 'createdAt'
         ])
         && data.keys().hasOnly([
-          'uid', 'title', 'predictedProbabilityPct', 'riskLevel',
-          'brierScore', 'tss', 'currentFluxWm2', 'createdAt'
+          'uid', 'title', 'predictedProbabilityPct', 'persistenceBaselinePct',
+          'riskLevel', 'modelVersion', 'brierScore', 'tss', 'currentFluxWm2',
+          'predictionTimestamp', 'createdAt'
         ])
         && data.uid is string && data.uid == userId && data.uid == request.auth.uid && isValidId(data.uid)
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
         && data.predictedProbabilityPct is number && data.predictedProbabilityPct >= 0 && data.predictedProbabilityPct <= 100
+        && (!('persistenceBaselinePct' in data) || (data.persistenceBaselinePct is number && data.persistenceBaselinePct >= 0 && data.persistenceBaselinePct <= 100))
         && data.riskLevel is string && data.riskLevel.size() <= 16 && data.riskLevel in ['Low', 'Moderate', 'High', 'Critical']
+        && (!('modelVersion' in data) || (data.modelVersion is string && data.modelVersion.size() <= 64))
         && data.brierScore is number && data.brierScore >= 0 && data.brierScore <= 1
         && data.tss is number && data.tss >= -1 && data.tss <= 1
         && data.currentFluxWm2 is number && data.currentFluxWm2 >= 0
+        && (!('predictionTimestamp' in data) || (data.predictionTimestamp is string && data.predictionTimestamp.size() <= 64))
         && data.createdAt is timestamp;
     }
 
-    // Owner-isolated User Profile
+    function isValidSavedSolarEvent(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'eventId', 'flareClass', 'beginTime', 'peakFluxWm2', 'source', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'eventId', 'flareClass', 'beginTime', 'peakTime',
+          'peakFluxWm2', 'source', 'activeRegion', 'createdAt'
+        ])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.eventId is string && data.eventId.size() >= 1 && data.eventId.size() <= 128
+        && data.flareClass is string && data.flareClass.size() >= 1 && data.flareClass.size() <= 16
+        && data.beginTime is string && data.beginTime.size() >= 1 && data.beginTime.size() <= 64
+        && (!('peakTime' in data) || (data.peakTime is string && data.peakTime.size() <= 64))
+        && data.peakFluxWm2 is number && data.peakFluxWm2 >= 0
+        && data.source is string && data.source.size() >= 1 && data.source.size() <= 64
+        && (!('activeRegion' in data) || data.activeRegion is number)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSolarObservation(data) {
+      return data.keys().hasAll([
+          'observationTimestamp', 'satellite', 'shortChannelFluxWm2',
+          'longChannelFluxWm2', 'flareClass', 'dataSource', 'dataQualityStatus',
+          'recordedByUid', 'ingestedAt'
+        ])
+        && data.keys().hasOnly([
+          'observationTimestamp', 'satellite', 'shortChannelFluxWm2',
+          'longChannelFluxWm2', 'flareClass', 'dataSource', 'dataQualityStatus',
+          'recordedByUid', 'ingestedAt'
+        ])
+        && data.observationTimestamp is string && data.observationTimestamp.size() <= 64
+        && data.satellite is string && data.satellite.size() <= 32
+        && data.shortChannelFluxWm2 is number && data.shortChannelFluxWm2 >= 0
+        && data.longChannelFluxWm2 is number && data.longChannelFluxWm2 >= 0
+        && data.flareClass is string && data.flareClass.size() <= 16
+        && data.dataSource is string && data.dataSource.size() <= 80
+        && data.dataQualityStatus is string && data.dataQualityStatus.size() <= 16 && data.dataQualityStatus in ['valid', 'stale', 'degraded']
+        && data.recordedByUid is string && data.recordedByUid == request.auth.uid && isValidId(data.recordedByUid)
+        && data.ingestedAt is timestamp;
+    }
+
+    function isValidSolarEvent(data) {
+      return data.keys().hasAll([
+          'eventId', 'beginTime', 'peakTime', 'endTime', 'flareClass',
+          'peakFluxWm2', 'sourceAttribution', 'recordedByUid', 'ingestedAt'
+        ])
+        && data.keys().hasOnly([
+          'eventId', 'beginTime', 'peakTime', 'endTime', 'flareClass',
+          'peakFluxWm2', 'sourceLocation', 'sourceAttribution', 'recordedByUid', 'ingestedAt'
+        ])
+        && data.eventId is string && data.eventId.size() >= 1 && data.eventId.size() <= 128
+        && data.beginTime is string && data.beginTime.size() <= 64
+        && data.peakTime is string && data.peakTime.size() <= 64
+        && data.endTime is string && data.endTime.size() <= 64
+        && data.flareClass is string && data.flareClass.size() <= 16
+        && data.peakFluxWm2 is number && data.peakFluxWm2 >= 0
+        && (!('sourceLocation' in data) || (data.sourceLocation is string && data.sourceLocation.size() <= 64))
+        && data.sourceAttribution is string && data.sourceAttribution.size() <= 80
+        && data.recordedByUid is string && data.recordedByUid == request.auth.uid && isValidId(data.recordedByUid)
+        && data.ingestedAt is timestamp;
+    }
+
+    function isValidOfficialPrediction(data) {
+      return data.keys().hasAll([
+          'predictionTimestamp', 'forecastHorizonHours', 'probabilityMPlus24h',
+          'persistenceBaseline24h', 'riskCategory', 'modelVersion',
+          'latestInputObservationTimestamp', 'dataFreshnessStatus', 'recordedByUid', 'modelGeneratedAt'
+        ])
+        && data.keys().hasOnly([
+          'predictionTimestamp', 'forecastHorizonHours', 'probabilityMPlus24h',
+          'persistenceBaseline24h', 'riskCategory', 'modelVersion',
+          'latestInputObservationTimestamp', 'dataFreshnessStatus', 'recordedByUid', 'modelGeneratedAt'
+        ])
+        && data.predictionTimestamp is string && data.predictionTimestamp.size() <= 64
+        && data.forecastHorizonHours is number && data.forecastHorizonHours >= 1 && data.forecastHorizonHours <= 72
+        && data.probabilityMPlus24h is number && data.probabilityMPlus24h >= 0 && data.probabilityMPlus24h <= 1
+        && data.persistenceBaseline24h is number && data.persistenceBaseline24h >= 0 && data.persistenceBaseline24h <= 1
+        && data.riskCategory is string && data.riskCategory.size() <= 16 && data.riskCategory in ['Low', 'Moderate', 'High', 'Critical']
+        && data.modelVersion is string && data.modelVersion.size() <= 64
+        && data.latestInputObservationTimestamp is string && data.latestInputObservationTimestamp.size() <= 64
+        && data.dataFreshnessStatus is string && data.dataFreshnessStatus.size() <= 16 && data.dataFreshnessStatus in ['valid', 'stale', 'degraded']
+        && data.recordedByUid is string && data.recordedByUid == request.auth.uid && isValidId(data.recordedByUid)
+        && data.modelGeneratedAt is timestamp;
+    }
+
+    function isValidModelEvaluation(data) {
+      return data.keys().hasAll([
+          'modelVersion', 'brierScore', 'brierSkillScore', 'tss', 'rocAuc',
+          'persistenceBrierScore', 'persistenceTss', 'testPeriodStart',
+          'testPeriodEnd', 'calibrationSummary', 'recordedByUid', 'evaluatedAt'
+        ])
+        && data.keys().hasOnly([
+          'modelVersion', 'brierScore', 'brierSkillScore', 'tss', 'rocAuc',
+          'prAuc', 'persistenceBrierScore', 'persistenceTss', 'testPeriodStart',
+          'testPeriodEnd', 'calibrationSummary', 'recordedByUid', 'evaluatedAt'
+        ])
+        && data.modelVersion is string && data.modelVersion.size() <= 64
+        && data.brierScore is number && data.brierScore >= 0 && data.brierScore <= 1
+        && data.brierSkillScore is number && data.brierSkillScore >= -5 && data.brierSkillScore <= 1
+        && data.tss is number && data.tss >= -1 && data.tss <= 1
+        && data.rocAuc is number && data.rocAuc >= 0 && data.rocAuc <= 1
+        && (!('prAuc' in data) || (data.prAuc is number && data.prAuc >= 0 && data.prAuc <= 1))
+        && data.persistenceBrierScore is number && data.persistenceBrierScore >= 0 && data.persistenceBrierScore <= 1
+        && data.persistenceTss is number && data.persistenceTss >= -1 && data.persistenceTss <= 1
+        && data.testPeriodStart is string && data.testPeriodStart.size() <= 64
+        && data.testPeriodEnd is string && data.testPeriodEnd.size() <= 64
+        && data.calibrationSummary is string && data.calibrationSummary.size() <= 300
+        && data.recordedByUid is string && data.recordedByUid == request.auth.uid && isValidId(data.recordedByUid)
+        && data.evaluatedAt is timestamp;
+    }
+
+    function isValidSystemStatus(data) {
+      return data.keys().hasAll([
+          'serviceName', 'noaaStatus', 'nasaStatus', 'mlModelStatus',
+          'modelVersion', 'ingestionRecordCount', 'updatedByUid', 'lastCheckedAt'
+        ])
+        && data.keys().hasOnly([
+          'serviceName', 'noaaStatus', 'nasaStatus', 'mlModelStatus',
+          'modelVersion', 'ingestionRecordCount', 'note', 'updatedByUid', 'lastCheckedAt'
+        ])
+        && data.serviceName is string && data.serviceName.size() <= 64
+        && data.noaaStatus is string && data.noaaStatus.size() <= 32
+        && data.nasaStatus is string && data.nasaStatus.size() <= 32
+        && data.mlModelStatus is string && data.mlModelStatus.size() <= 32
+        && data.modelVersion is string && data.modelVersion.size() <= 64
+        && data.ingestionRecordCount is number && data.ingestionRecordCount >= 0
+        && (!('note' in data) || (data.note is string && data.note.size() <= 300))
+        && data.updatedByUid is string && data.updatedByUid == request.auth.uid && isValidId(data.updatedByUid)
+        && data.lastCheckedAt is timestamp;
+    }
+
+    // Trusted Admin Role Directory (read-only for self check; never client-writable)
+    match /admins/{adminId} {
+      allow get: if isSignedInVerified() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    // Owner-isolated User Profile & Subcollections
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if isSignedInVerified() && resource.data.uid == request.auth.uid;
 
       allow create: if isOwner(userId)
         && isValidUserProfile(incoming(), userId)
+        && incoming().accountStatus == 'active'
         && incoming().createdAt == request.time
+        && incoming().lastLoginAt == request.time
         && incoming().updatedAt == request.time;
 
       allow update: if isOwner(userId)
         && isValidUserProfile(incoming(), userId)
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
+        && incoming().accountStatus == existing().accountStatus
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'displayName', 'organization', 'emailNotificationsEnabled',
-          'alertThresholdPct', 'notificationEmail', 'updatedAt'
-        ]);
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['lastLoginAt', 'updatedAt', 'photoURL'])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'photoURL', 'organization', 'preferredTheme',
+            'emailNotificationsEnabled', 'alertThresholdPct', 'notificationEmail', 'updatedAt'
+          ])
+        );
 
-      allow delete: if false;
+      allow delete: if isOwner(userId);
+
+      // Subcollection: User Preferences
+      match /preferences/{prefId} {
+        allow get: if isOwner(userId) && isValidId(prefId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(prefId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidUserPreference(incoming(), userId)
+          && incoming().updatedAt == request.time;
+
+        allow update: if isOwner(userId)
+          && isValidId(prefId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidUserPreference(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'preferredTheme', 'emailNotificationsEnabled', 'alertThresholdPct',
+            'notificationEmail', 'autoRefreshSec', 'defaultClassFilter', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(prefId);
+      }
+
+      // Subcollection: User Saved Predictions (and legacy reports path)
+      match /saved_predictions/{predictionId} {
+        allow get: if isOwner(userId) && isValidId(predictionId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(predictionId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidSavedSnapshot(incoming(), userId)
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(predictionId);
+      }
+
+      match /reports/{reportId} {
+        allow get: if isOwner(userId) && isValidId(reportId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(reportId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidSavedSnapshot(incoming(), userId)
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(reportId);
+      }
+
+      // Subcollection: User Saved Solar Events
+      match /saved_events/{eventId} {
+        allow get: if isOwner(userId) && isValidId(eventId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(eventId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidSavedSolarEvent(incoming(), userId)
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(eventId);
+      }
 
       // Subcollection: User Alert Rules
       match /alerts/{alertId} {
@@ -151,6 +402,7 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && (
             incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['lastTriggeredKey', 'updatedAt'])
             || incoming().diff(existing()).affectedKeys().hasOnly([
               'name', 'probabilityThreshold', 'minFlareClass', 'emailNotify', 'active', 'updatedAt'
             ])
@@ -180,21 +432,54 @@ service cloud.firestore {
 
         allow delete: if isOwner(userId) && isValidId(notificationId);
       }
+    }
 
-      // Subcollection: Saved Intelligence Reports
-      match /reports/{reportId} {
-        allow get: if isOwner(userId) && isValidId(reportId);
-        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+    // Official Solar Observations Archive (read-only for verified users; writes strictly restricted to Admin)
+    match /solar_observations/{observationId} {
+      allow get: if isSignedInVerified() && isValidId(observationId);
+      allow list: if isSignedInVerified() && resource.data.dataQualityStatus in ['valid', 'stale', 'degraded'];
+      allow create: if isAdmin() && isValidId(observationId) && isValidSolarObservation(incoming()) && incoming().ingestedAt == request.time;
+      allow update: if isAdmin() && isValidId(observationId) && isValidSolarObservation(incoming()) && incoming().ingestedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['dataQualityStatus', 'ingestedAt', 'recordedByUid']);
+      allow delete: if isAdmin() && isValidId(observationId);
+    }
 
-        allow create: if isOwner(userId)
-          && isValidId(reportId)
-          && exists(/databases/$(database)/documents/users/$(userId))
-          && isValidSavedSnapshot(incoming(), userId)
-          && incoming().createdAt == request.time;
+    // Official Solar Flare Events Archive
+    match /solar_events/{eventId} {
+      allow get: if isSignedInVerified() && isValidId(eventId);
+      allow list: if isSignedInVerified() && resource.data.peakFluxWm2 >= 0;
+      allow create: if isAdmin() && isValidId(eventId) && isValidSolarEvent(incoming()) && incoming().ingestedAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(eventId);
+    }
 
-        allow update: if false;
-        allow delete: if isOwner(userId) && isValidId(reportId);
-      }
+    // Official AI Predictions Archive
+    match /predictions/{predictionId} {
+      allow get: if isSignedInVerified() && isValidId(predictionId);
+      allow list: if isSignedInVerified() && resource.data.probabilityMPlus24h >= 0;
+      allow create: if isAdmin() && isValidId(predictionId) && isValidOfficialPrediction(incoming()) && incoming().modelGeneratedAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(predictionId);
+    }
+
+    // Official Model Evaluation Archive
+    match /model_evaluations/{evaluationId} {
+      allow get: if isSignedInVerified() && isValidId(evaluationId);
+      allow list: if isSignedInVerified() && resource.data.brierScore >= 0;
+      allow create: if isAdmin() && isValidId(evaluationId) && isValidModelEvaluation(incoming()) && incoming().evaluatedAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(evaluationId);
+    }
+
+    // Admin-Only System Monitoring & Ingestion Status
+    match /system_status/{statusId} {
+      allow get: if isAdmin() && isValidId(statusId);
+      allow list: if isAdmin() && resource.data.ingestionRecordCount >= 0;
+      allow create: if isAdmin() && isValidId(statusId) && isValidSystemStatus(incoming()) && incoming().lastCheckedAt == request.time;
+      allow update: if isAdmin() && isValidId(statusId) && isValidSystemStatus(incoming()) && incoming().lastCheckedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly([
+        'noaaStatus', 'nasaStatus', 'mlModelStatus', 'modelVersion',
+        'ingestionRecordCount', 'note', 'updatedByUid', 'lastCheckedAt'
+      ]);
+      allow delete: if isAdmin() && isValidId(statusId);
     }
   }
 }

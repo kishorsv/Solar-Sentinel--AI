@@ -90,8 +90,10 @@ export interface ModelMetrics {
   brierSkillScore?: number;
   tss: number;
   rocAuc: number;
+  prAuc?: number;
   precision: number;
   recall: number;
+  falseAlarmRate?: number;
   f1: number;
   threshold: number;
   confusionMatrix: ConfusionMatrix;
@@ -99,16 +101,43 @@ export interface ModelMetrics {
 
 export interface ModelEvaluationSummary {
   modelName: string;
+  modelVersion?: string;
   algorithm: string;
   horizonHours: number;
   totalSamples: number;
   trainSamples: number;
+  validationSamples?: number;
   testSamples: number;
   trainPositiveRate: number;
+  validationPositiveRate?: number;
   testPositiveRate: number;
   splitTimestamp: string;
+  splits?: {
+    totalSamples: number;
+    trainSamples: number;
+    validationSamples: number;
+    testSamples: number;
+    embargoHours: number;
+    trainPeriod: [string, string];
+    validationPeriod: [string, string];
+    testPeriod: [string, string];
+    trainPositiveRate: number;
+    validationPositiveRate: number;
+    testPositiveRate: number;
+  };
+  provenance?: {
+    sources: string[];
+    totalRawEvents: number;
+    validEvents: number;
+    rejectedEvents: number;
+    calibrationNote: string;
+    dateStartIso: string;
+    dateEndIso: string;
+  };
+  validationMetrics?: ModelMetrics;
   aiMetrics: ModelMetrics;
   persistenceMetrics: ModelMetrics;
+  featureImportance?: Array<{ feature: string; importance: number }>;
   calibrationBins: CalibrationBin[];
   backtestTimeline: BacktestPoint[];
   dailyActivity: DailyFlareActivity[];
@@ -122,6 +151,9 @@ export interface LivePredictionState {
   riskLevel: RiskLevel;
   horizonHours: number;
   modelUpdatedAt: string;
+  modelVersion?: string;
+  dataQualityStatus?: 'valid' | 'stale' | 'degraded';
+  latestInputObservationTimestamp?: string;
   contributingFactors: FeatureContribution[];
   summaryNote: string;
   disclaimer: string;
@@ -173,11 +205,26 @@ export interface UserProfileDoc {
   uid: string;
   displayName: string;
   email: string;
+  photoURL?: string;
   organization?: string;
+  preferredTheme: 'dark' | 'light';
+  accountStatus: 'active' | 'suspended';
   emailNotificationsEnabled: boolean;
   alertThresholdPct: number;
   notificationEmail?: string;
   createdAt: unknown;
+  lastLoginAt?: unknown;
+  updatedAt: unknown;
+}
+
+export interface UserPreferenceDoc {
+  uid: string;
+  preferredTheme: 'dark' | 'light';
+  emailNotificationsEnabled: boolean;
+  alertThresholdPct: number;
+  notificationEmail?: string;
+  autoRefreshSec: number;
+  defaultClassFilter: 'ALL' | 'C+' | 'M+' | 'X';
   updatedAt: unknown;
 }
 
@@ -189,6 +236,7 @@ export interface UserAlertDoc {
   minFlareClass: 'C5' | 'M1' | 'M5' | 'X1';
   emailNotify: boolean;
   active: boolean;
+  lastTriggeredKey?: string;
   createdAt: unknown;
   updatedAt: unknown;
 }
@@ -198,6 +246,7 @@ export interface NotificationDoc {
   uid: string;
   alertId: string;
   alertName: string;
+  dedupeKey?: string;
   riskLevel: RiskLevel;
   probabilityPct: number;
   channel: 'email' | 'dashboard';
@@ -211,11 +260,99 @@ export interface SavedReportDoc {
   uid: string;
   title: string;
   predictedProbabilityPct: number;
+  persistenceBaselinePct?: number;
   riskLevel: RiskLevel;
+  modelVersion?: string;
   brierScore: number;
   tss: number;
   currentFluxWm2: number;
+  predictionTimestamp?: string;
   createdAt: unknown;
+  collectionSource?: 'saved_predictions' | 'reports';
+}
+
+export interface SavedEventDoc {
+  id: string;
+  uid: string;
+  eventId: string;
+  flareClass: string;
+  beginTime: string;
+  peakTime?: string;
+  peakFluxWm2: number;
+  source: string;
+  activeRegion?: number;
+  createdAt: unknown;
+}
+
+export interface SolarObservationArchiveDoc {
+  id: string;
+  observationTimestamp: string;
+  satellite: string;
+  shortChannelFluxWm2: number;
+  longChannelFluxWm2: number;
+  flareClass: string;
+  dataSource: string;
+  dataQualityStatus: 'valid' | 'stale' | 'degraded';
+  recordedByUid: string;
+  ingestedAt: unknown;
+}
+
+export interface SolarEventArchiveDoc {
+  id: string;
+  eventId: string;
+  beginTime: string;
+  peakTime: string;
+  endTime: string;
+  flareClass: string;
+  peakFluxWm2: number;
+  sourceLocation?: string;
+  sourceAttribution: string;
+  recordedByUid: string;
+  ingestedAt: unknown;
+}
+
+export interface OfficialPredictionArchiveDoc {
+  id: string;
+  predictionTimestamp: string;
+  forecastHorizonHours: number;
+  probabilityMPlus24h: number;
+  persistenceBaseline24h: number;
+  riskCategory: RiskLevel;
+  modelVersion: string;
+  latestInputObservationTimestamp: string;
+  dataFreshnessStatus: 'valid' | 'stale' | 'degraded';
+  recordedByUid: string;
+  modelGeneratedAt: unknown;
+}
+
+export interface ModelEvaluationArchiveDoc {
+  id: string;
+  modelVersion: string;
+  brierScore: number;
+  brierSkillScore: number;
+  tss: number;
+  rocAuc: number;
+  prAuc?: number;
+  persistenceBrierScore: number;
+  persistenceTss: number;
+  testPeriodStart: string;
+  testPeriodEnd: string;
+  calibrationSummary: string;
+  recordedByUid: string;
+  evaluatedAt: unknown;
+}
+
+export interface SystemStatusArchiveDoc {
+  id: string;
+  serviceName: string;
+  noaaStatus: string;
+  nasaStatus: string;
+  mlModelStatus: string;
+  modelVersion: string;
+  ingestionRecordCount: number;
+  note?: string;
+  updatedByUid: string;
+  lastCheckedAt: unknown;
 }
 
 export interface NoaaXraySeriesPoint {
@@ -296,5 +433,35 @@ export interface NasaFlaresApiResponse {
   events: NasaFlareRecord[];
   supplementalNoaaEvents: NasaFlareRecord[];
   error: string | null;
+}
+
+export interface ModelHealthResponse {
+  status: 'ready' | 'untrained' | 'stale_input';
+  modelLoaded: boolean;
+  modelVersion?: string;
+  trainedAt?: string;
+  testSamples?: number;
+  externalPythonServiceUrlConfigured?: boolean;
+  error?: string;
+}
+
+export interface ModelHistoryEntry {
+  predictionTimestamp: string;
+  predictionGeneratedAt: string;
+  forecastHorizonHours: number;
+  probabilityMPlus24h: number;
+  persistenceBaseline24h: number;
+  confidenceInterval95: [number, number];
+  riskCategory: RiskLevel;
+  modelVersion: string;
+  latestInputObservationTimestamp: string;
+  dataQualityStatus: 'valid' | 'stale' | 'degraded';
+  summaryNote: string;
+}
+
+export interface ModelHistoryResponse {
+  count: number;
+  totalRecorded: number;
+  predictions: ModelHistoryEntry[];
 }
 

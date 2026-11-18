@@ -1,8 +1,15 @@
 import { AlertTriangle, Bell, CheckCircle2, Info, ShieldAlert, ShieldCheck } from 'lucide-react';
-import type { RiskLevel, SolarTelemetryResponse } from '../types/solar';
+import type {
+  ModelHealthResponse,
+  ModelHistoryEntry,
+  RiskLevel,
+  SolarTelemetryResponse,
+} from '../types/solar';
 
 interface PredictionRiskSectionProps {
   data: SolarTelemetryResponse | null;
+  modelHealth?: ModelHealthResponse | null;
+  modelHistory?: ModelHistoryEntry[];
   onOpenAlerts: () => void;
 }
 
@@ -47,7 +54,12 @@ function getRiskVisuals(riskLevel: RiskLevel) {
   }
 }
 
-export function PredictionRiskSection({ data, onOpenAlerts }: PredictionRiskSectionProps) {
+export function PredictionRiskSection({
+  data,
+  modelHealth = null,
+  modelHistory = [],
+  onOpenAlerts,
+}: PredictionRiskSectionProps) {
   if (!data) return null;
 
   const { prediction, evaluation } = data;
@@ -56,6 +68,13 @@ export function PredictionRiskSection({ data, onOpenAlerts }: PredictionRiskSect
   const [ciLow, ciHigh] = prediction.confidenceInterval95;
   const visuals = getRiskVisuals(prediction.riskLevel);
   const RiskIcon = visuals.Icon;
+  const modelReady = modelHealth ? modelHealth.modelLoaded : true;
+  const statusLabel =
+    !modelReady
+      ? 'Untrained'
+      : prediction.dataQualityStatus === 'stale'
+        ? 'Stale Input'
+        : 'Ready';
 
   const maxAbsContrib = Math.max(
     0.25,
@@ -92,12 +111,18 @@ export function PredictionRiskSection({ data, onOpenAlerts }: PredictionRiskSect
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           <div className="lg:col-span-5 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-6 flex flex-col justify-between space-y-6">
             <div className="space-y-5">
-              <div className="flex items-center justify-between gap-4">
-                <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                  Horizon: Next {prediction.horizonHours} Hours
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                <span className="text-slate-500 dark:text-slate-400">
+                  Horizon: Next {prediction.horizonHours}h · {prediction.modelVersion ?? evaluation.modelVersion ?? 'GBDT'}
                 </span>
-                <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                  Updated {prediction.modelUpdatedAt.slice(11, 16)} UTC
+                <span
+                  className={
+                    statusLabel === 'Ready'
+                      ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
+                      : 'text-[#FFC857] font-semibold'
+                  }
+                >
+                  {statusLabel} · Obs {prediction.latestInputObservationTimestamp?.slice(11, 16) ?? prediction.modelUpdatedAt.slice(11, 16)} UTC
                 </span>
               </div>
 
@@ -250,6 +275,90 @@ export function PredictionRiskSection({ data, onOpenAlerts }: PredictionRiskSect
             </div>
           </div>
         </div>
+
+        {(evaluation.featureImportance?.length || modelHistory.length > 0) && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {evaluation.featureImportance && evaluation.featureImportance.length > 0 && (
+              <div className="lg:col-span-5 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-3">
+                <div>
+                  <h3 className="font-display text-base font-semibold text-slate-900 dark:text-[#F5F7FF]">
+                    Global GBDT Feature Gain Importance
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Share of training split gain across {evaluation.trainSamples.toLocaleString()} NGDC hourly windows
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  {evaluation.featureImportance.slice(0, 7).map((item) => (
+                    <div key={item.feature} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs font-mono">
+                        <span className="text-slate-700 dark:text-slate-200">{item.feature}</span>
+                        <span className="text-[#FF7518] dark:text-[#FFC857] tabular-nums">
+                          {(item.importance * 100).toFixed(1)}%
+                        </span>
+                      </div>
+                      <div className="h-1.5 bg-slate-100 dark:bg-[#050816] rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-gradient-to-r from-[#FF7518] to-[#FFC857] rounded-full"
+                          style={{ width: `${Math.max(4, item.importance * 100)}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="lg:col-span-7 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-display text-base font-semibold text-slate-900 dark:text-[#F5F7FF]">
+                    Live Model Prediction Log (/api/model/history)
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Hourly forecasts scored from validated NOAA GOES telemetry using saved artifacts
+                  </p>
+                </div>
+              </div>
+              <div className="overflow-x-auto border border-slate-200 dark:border-slate-800/70 rounded-lg">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 font-mono text-slate-500 dark:text-slate-400">
+                    <tr>
+                      <th className="py-2 px-3">Timestamp UTC</th>
+                      <th className="py-2 px-3 text-right">AI 24h Prob</th>
+                      <th className="py-2 px-3 text-right">Persistence</th>
+                      <th className="py-2 px-3">Risk</th>
+                      <th className="py-2 px-3">Quality</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 font-mono tabular-nums">
+                    {modelHistory.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="py-6 text-center text-slate-400 font-sans">
+                          Recording initial forecast history checkpoints...
+                        </td>
+                      </tr>
+                    ) : (
+                      modelHistory.slice(0, 6).map((h) => (
+                        <tr key={h.predictionTimestamp}>
+                          <td className="py-2 px-3">{h.predictionTimestamp.slice(0, 16).replace('T', ' ')}</td>
+                          <td className="py-2 px-3 text-right text-[#FF7518] dark:text-[#FFC857] font-semibold">
+                            {(h.probabilityMPlus24h * 100).toFixed(1)}%
+                          </td>
+                          <td className="py-2 px-3 text-right text-sky-600 dark:text-[#37BFFF]">
+                            {(h.persistenceBaseline24h * 100).toFixed(1)}%
+                          </td>
+                          <td className="py-2 px-3 font-sans">{h.riskCategory}</td>
+                          <td className="py-2 px-3">{h.dataQualityStatus}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

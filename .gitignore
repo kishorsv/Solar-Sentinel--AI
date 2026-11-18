@@ -6,3 +6,8 @@ coverage/
 *.log
 .env*
 !.env.example
+server/ml/data/
+ml_service/__pycache__/
+ml_service/.pytest_cache/
+ml_service/data/
+

@@ -1,12 +1,36 @@
 import type {
   CurrentFluxSnapshot,
+  DailyFlareActivity,
+  LivePredictionState,
+  ModelEvaluationSummary,
   SolarFlareEvent,
   SolarRegionSummary,
   SolarTelemetryResponse,
   SourceStatus,
   XrayFluxPoint,
 } from '../src/types/solar.ts';
-import { runSolarMlPipeline } from './mlEngine.ts';
+import { scoreWithSavedModel } from './ml/modelService.ts';
+import { isObservationStale, parseValidTimestampMs } from './utils/dataValidation.ts';
+
+function buildDailyActivitySeries(flares: SolarFlareEvent[], nowMs: number): DailyFlareActivity[] {
+  const DAY_MS = 24 * 3600 * 1000;
+  const map = new Map<string, DailyFlareActivity>();
+  for (let d = 30; d >= 0; d--) {
+    const dateStr = new Date(nowMs - d * DAY_MS).toISOString().slice(0, 10);
+    map.set(dateStr, { date: dateStr, bCount: 0, cCount: 0, mCount: 0, xCount: 0, maxFluxWm2: 0 });
+  }
+  for (const f of flares) {
+    const dateStr = f.beginTime.slice(0, 10);
+    const bucket = map.get(dateStr);
+    if (!bucket) continue;
+    if (f.classLetter === 'B') bucket.bCount++;
+    else if (f.classLetter === 'C') bucket.cCount++;
+    else if (f.classLetter === 'M') bucket.mCount++;
+    else if (f.classLetter === 'X') bucket.xCount++;
+    if (f.peakFluxWm2 > bucket.maxFluxWm2) bucket.maxFluxWm2 = f.peakFluxWm2;
+  }
+  return Array.from(map.values());
+}
 
 interface NoaaXrayRow {
   time_tag: string;
@@ -515,13 +539,59 @@ export async function getSolarIntelligence(forceRefresh = false): Promise<SolarT
         .filter((r) => !latestRegionDate || r.observedDate === latestRegionDate)
         .sort((a, b) => b.area - a.area);
 
-      // Run genuine ML pipeline on the real chronological data
-      const { prediction, evaluation } = runSolarMlPipeline(
+      // Score live NOAA/NASA observations with pre-trained multi-year NGDC GBDT artifact (no per-request retraining)
+      const isStaleInput =
+        !xrays7dRes.data || isObservationStale(parseValidTimestampMs(currentFlux.timeTag));
+
+      const { prediction: scored, report } = await scoreWithSavedModel({
+        fluxSeries24h,
         recentFlares,
         currentFlux,
-        activeRegions,
-        nowMs
-      );
+        isStaleInput,
+        nowMs,
+        persistToHistory: true,
+      });
+
+      const prediction: LivePredictionState = {
+        predictedProbability24h: scored.probabilityMPlus24h,
+        confidenceInterval95: scored.confidenceInterval95,
+        persistenceBaseline24h: scored.persistenceBaseline24h,
+        riskLevel: scored.riskCategory,
+        horizonHours: scored.forecastHorizonHours,
+        modelUpdatedAt: report.trainedAt,
+        modelVersion: scored.modelVersion,
+        dataQualityStatus: scored.dataQualityStatus,
+        latestInputObservationTimestamp: scored.latestInputObservationTimestamp,
+        contributingFactors: scored.importantContributingFeatures,
+        summaryNote: scored.summaryNote,
+        disclaimer:
+          'Forecast reflects statistical probability trained on multi-year NOAA NGDC GOES-16/GOES-18 science-quality catalogs (60% train / 24h embargo / 20% val / 24h embargo / 20% untouched test). Not an official operational SWPC advisory.',
+      };
+
+      const evaluation: ModelEvaluationSummary = {
+        modelName: 'Solar Sentinel GBDT Classifier (Multi-Year NOAA NGDC)',
+        modelVersion: report.modelVersion,
+        algorithm: report.algorithm,
+        horizonHours: report.horizonHours,
+        totalSamples: report.splits.totalSamples,
+        trainSamples: report.splits.trainSamples,
+        validationSamples: report.splits.validationSamples,
+        testSamples: report.splits.testSamples,
+        trainPositiveRate: report.splits.trainPositiveRate,
+        validationPositiveRate: report.splits.validationPositiveRate,
+        testPositiveRate: report.splits.testPositiveRate,
+        splitTimestamp: report.splits.testPeriod[0],
+        splits: report.splits,
+        provenance: report.provenance,
+        validationMetrics: report.validationMetrics,
+        aiMetrics: report.testAiMetrics,
+        persistenceMetrics: report.testPersistenceMetrics,
+        featureImportance: report.featureImportance,
+        calibrationBins: report.calibrationBins,
+        backtestTimeline: report.testBacktestTimeline,
+        dailyActivity: buildDailyActivitySeries(recentFlares, nowMs),
+        limitations: report.limitations,
+      };
 
       const response: SolarTelemetryResponse = {
         fetchedAt: new Date(nowMs).toISOString(),

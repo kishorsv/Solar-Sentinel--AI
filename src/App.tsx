@@ -6,8 +6,11 @@ import { Navbar } from './components/Navbar';
 import { LandingView } from './components/LandingView';
 import { CommandCenterLayout, type DashboardTab } from './components/CommandCenterLayout';
 import { AccountAlertsDrawer } from './components/AccountAlertsDrawer';
-import { recordAlertNotification } from './lib/firestoreStore';
+import { recordAlertNotification, saveUserPreferences } from './lib/firestoreStore';
 import type {
+  ModelHealthResponse,
+  ModelHistoryEntry,
+  ModelHistoryResponse,
   NasaFlaresApiResponse,
   NoaaXrayApiResponse,
   SolarTelemetryResponse,
@@ -23,6 +26,7 @@ const VALID_TABS: ReadonlySet<DashboardTab> = new Set<DashboardTab>([
   'notifications',
   'profile',
   'settings',
+  'admin',
 ]);
 
 function parseHashRoute(): { viewMode: 'landing' | 'dashboard'; tab: DashboardTab } {
@@ -46,7 +50,7 @@ function defaultFlareDateRange(): { startDate: string; endDate: string } {
 }
 
 function SolarSentinelShell() {
-  const { user, alerts, profile } = useAuth();
+  const { user, alerts, profile, preferences } = useAuth();
   const initialRoute = parseHashRoute();
   const [viewMode, setViewMode] = useState<'landing' | 'dashboard'>(initialRoute.viewMode);
   const [dashboardTab, setDashboardTab] = useState<DashboardTab>(initialRoute.tab);
@@ -55,6 +59,8 @@ function SolarSentinelShell() {
   const [telemetry, setTelemetry] = useState<SolarTelemetryResponse | null>(null);
   const [xrayData, setXrayData] = useState<NoaaXrayApiResponse | null>(null);
   const [flaresData, setFlaresData] = useState<NasaFlaresApiResponse | null>(null);
+  const [modelHealth, setModelHealth] = useState<ModelHealthResponse | null>(null);
+  const [modelHistory, setModelHistory] = useState<ModelHistoryEntry[]>([]);
   const [flareDateRange, setFlareDateRange] = useState(defaultFlareDateRange);
   const [loading, setLoading] = useState(true);
   const [flaresLoading, setFlaresLoading] = useState(true);
@@ -65,6 +71,7 @@ function SolarSentinelShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const triggeredRulesSessionRef = useRef<Set<string>>(new Set());
+  const syncedPrefUidRef = useRef<string | null>(null);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -74,6 +81,23 @@ function SolarSentinelShell() {
       root.classList.remove('dark');
     }
   }, [isDarkTheme]);
+
+  // Hydrate theme & auto-refresh preference once per authenticated session
+  useEffect(() => {
+    if (!user || !user.emailVerified) {
+      syncedPrefUidRef.current = null;
+      return;
+    }
+    if (profile && syncedPrefUidRef.current !== user.uid) {
+      syncedPrefUidRef.current = user.uid;
+      if (profile.preferredTheme === 'light' || profile.preferredTheme === 'dark') {
+        setIsDarkTheme(profile.preferredTheme === 'dark');
+      }
+      if (preferences && typeof preferences.autoRefreshSec === 'number') {
+        setAutoRefreshSec(preferences.autoRefreshSec);
+      }
+    }
+  }, [user, profile, preferences]);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -94,9 +118,11 @@ function SolarSentinelShell() {
     if (forceRefresh) setRefreshing(true);
     try {
       const suffix = forceRefresh ? '?refresh=1' : '';
-      const [intelRes, xrayRes] = await Promise.all([
+      const [intelRes, xrayRes, healthRes, historyRes] = await Promise.all([
         fetch(`/api/solar/intelligence${suffix}`),
         fetch(`/api/solar/xray${suffix}`),
+        fetch('/api/model/health'),
+        fetch('/api/model/history?limit=12'),
       ]);
 
       if (!intelRes.ok) {
@@ -109,6 +135,14 @@ function SolarSentinelShell() {
       if (xrayRes.ok) {
         const xrayJson = (await xrayRes.json()) as NoaaXrayApiResponse;
         setXrayData(xrayJson);
+      }
+      if (healthRes.ok || healthRes.status === 503) {
+        const healthJson = (await healthRes.json().catch(() => null)) as ModelHealthResponse | null;
+        if (healthJson) setModelHealth(healthJson);
+      }
+      if (historyRes.ok) {
+        const historyJson = (await historyRes.json()) as ModelHistoryResponse;
+        setModelHistory(historyJson.predictions ?? []);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load solar telemetry.');
@@ -176,13 +210,19 @@ function SolarSentinelShell() {
   useEffect(() => {
     if (!user || !user.emailVerified || !telemetry || alerts.length === 0) return;
     const probPct = telemetry.prediction.predictedProbability24h * 100;
+    const windowKey = telemetry.fetchedAt.slice(0, 13);
     for (const rule of alerts) {
       if (!rule.active) continue;
-      if (probPct >= rule.probabilityThreshold && !triggeredRulesSessionRef.current.has(rule.id)) {
-        triggeredRulesSessionRef.current.add(rule.id);
+      const sessionKey = `${rule.id}_${windowKey}`;
+      if (
+        probPct >= rule.probabilityThreshold &&
+        !triggeredRulesSessionRef.current.has(sessionKey)
+      ) {
+        triggeredRulesSessionRef.current.add(sessionKey);
         void recordAlertNotification(user.uid, {
           alertId: rule.id,
           alertName: rule.name,
+          dedupeKey: `rule_${sessionKey}`,
           riskLevel: telemetry.prediction.riskLevel,
           probabilityPct: probPct,
           channel:
@@ -216,9 +256,33 @@ function SolarSentinelShell() {
     void fetchFlaresFeed(flareDateRange.startDate, flareDateRange.endDate, true);
   };
 
+  const handleToggleTheme = () => {
+    const nextDark = !isDarkTheme;
+    setIsDarkTheme(nextDark);
+    if (user && user.emailVerified) {
+      void saveUserPreferences(user.uid, {
+        preferredTheme: nextDark ? 'dark' : 'light',
+        autoRefreshSec,
+        defaultClassFilter: preferences?.defaultClassFilter ?? 'M+',
+      }).catch(() => undefined);
+    }
+  };
+
+  const handleChangeAutoRefresh = (sec: number) => {
+    setAutoRefreshSec(sec);
+    if (user && user.emailVerified) {
+      void saveUserPreferences(user.uid, {
+        preferredTheme: isDarkTheme ? 'dark' : 'light',
+        autoRefreshSec: sec,
+        defaultClassFilter: preferences?.defaultClassFilter ?? 'M+',
+      }).catch(() => undefined);
+    }
+  };
+
   const userLabel = user
     ? profile?.displayName || user.displayName || user.email?.split('@')[0] || 'Account'
     : null;
+  const userPhotoUrl = profile?.photoURL || user?.photoURL || null;
 
   return (
     <div className="min-h-screen bg-[#F5F7FF] dark:bg-[#050816] text-[#050816] dark:text-[#F5F7FF]">
@@ -228,13 +292,14 @@ function SolarSentinelShell() {
             onLaunchDashboard={() => handleLaunchDashboard('overview')}
             onOpenAuth={() => setDrawerOpen(true)}
             userLabel={userLabel}
+            userPhotoUrl={userPhotoUrl}
           />
           <LandingView
             data={telemetry}
             loading={loading}
             onLaunchDashboard={(tab) => handleLaunchDashboard(tab || 'overview')}
             isDarkTheme={isDarkTheme}
-            onToggleTheme={() => setIsDarkTheme((prev) => !prev)}
+            onToggleTheme={handleToggleTheme}
           />
         </>
       ) : (
@@ -245,6 +310,8 @@ function SolarSentinelShell() {
           telemetry={telemetry}
           xrayData={xrayData}
           flaresData={flaresData}
+          modelHealth={modelHealth}
+          modelHistory={modelHistory}
           flaresLoading={flaresLoading}
           flaresError={flaresError}
           flareDateRange={flareDateRange}
@@ -253,10 +320,10 @@ function SolarSentinelShell() {
           refreshing={refreshing}
           error={error}
           autoRefreshSec={autoRefreshSec}
-          onChangeAutoRefresh={setAutoRefreshSec}
+          onChangeAutoRefresh={handleChangeAutoRefresh}
           onManualRefresh={handleManualRefreshAll}
           isDarkTheme={isDarkTheme}
-          onToggleTheme={() => setIsDarkTheme((prev) => !prev)}
+          onToggleTheme={handleToggleTheme}
         />
       )}
 
