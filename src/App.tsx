@@ -7,7 +7,11 @@ import { LandingView } from './components/LandingView';
 import { CommandCenterLayout, type DashboardTab } from './components/CommandCenterLayout';
 import { AccountAlertsDrawer } from './components/AccountAlertsDrawer';
 import { recordAlertNotification } from './lib/firestoreStore';
-import type { SolarTelemetryResponse } from './types/solar';
+import type {
+  NasaFlaresApiResponse,
+  NoaaXrayApiResponse,
+  SolarTelemetryResponse,
+} from './types/solar';
 
 const VALID_TABS: ReadonlySet<DashboardTab> = new Set<DashboardTab>([
   'overview',
@@ -34,6 +38,13 @@ function parseHashRoute(): { viewMode: 'landing' | 'dashboard'; tab: DashboardTa
   return { viewMode: 'landing', tab: 'overview' };
 }
 
+function defaultFlareDateRange(): { startDate: string; endDate: string } {
+  const now = Date.now();
+  const endDate = new Date(now).toISOString().slice(0, 10);
+  const startDate = new Date(now - 30 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  return { startDate, endDate };
+}
+
 function SolarSentinelShell() {
   const { user, alerts, profile } = useAuth();
   const initialRoute = parseHashRoute();
@@ -42,9 +53,14 @@ function SolarSentinelShell() {
   const [isDarkTheme, setIsDarkTheme] = useState(true);
 
   const [telemetry, setTelemetry] = useState<SolarTelemetryResponse | null>(null);
+  const [xrayData, setXrayData] = useState<NoaaXrayApiResponse | null>(null);
+  const [flaresData, setFlaresData] = useState<NasaFlaresApiResponse | null>(null);
+  const [flareDateRange, setFlareDateRange] = useState(defaultFlareDateRange);
   const [loading, setLoading] = useState(true);
+  const [flaresLoading, setFlaresLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [flaresError, setFlaresError] = useState<string | null>(null);
   const [autoRefreshSec, setAutoRefreshSec] = useState<number>(60);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -73,18 +89,27 @@ function SolarSentinelShell() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const fetchTelemetry = useCallback(async (forceRefresh = false) => {
+  const fetchNoaaAndIntelligence = useCallback(async (forceRefresh = false) => {
     setError(null);
     if (forceRefresh) setRefreshing(true);
     try {
-      const url = forceRefresh ? '/api/solar/intelligence?refresh=1' : '/api/solar/intelligence';
-      const res = await fetch(url);
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || `API returned HTTP ${res.status}`);
+      const suffix = forceRefresh ? '?refresh=1' : '';
+      const [intelRes, xrayRes] = await Promise.all([
+        fetch(`/api/solar/intelligence${suffix}`),
+        fetch(`/api/solar/xray${suffix}`),
+      ]);
+
+      if (!intelRes.ok) {
+        const body = await intelRes.json().catch(() => ({}));
+        throw new Error(body.error || `API returned HTTP ${intelRes.status}`);
       }
-      const json = (await res.json()) as SolarTelemetryResponse;
-      setTelemetry(json);
+      const intelJson = (await intelRes.json()) as SolarTelemetryResponse;
+      setTelemetry(intelJson);
+
+      if (xrayRes.ok) {
+        const xrayJson = (await xrayRes.json()) as NoaaXrayApiResponse;
+        setXrayData(xrayJson);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load solar telemetry.');
     } finally {
@@ -93,17 +118,60 @@ function SolarSentinelShell() {
     }
   }, []);
 
-  useEffect(() => {
-    void fetchTelemetry(false);
-  }, [fetchTelemetry]);
+  const fetchFlaresFeed = useCallback(
+    async (startDate: string, endDate: string, forceRefresh = false) => {
+      setFlaresError(null);
+      setFlaresLoading(true);
+      try {
+        const params = new URLSearchParams({
+          startDate,
+          endDate,
+          classFilter: 'ALL',
+        });
+        if (forceRefresh) params.set('refresh', '1');
+        const res = await fetch(`/api/solar/flares?${params.toString()}`);
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body.error || `Flares API returned HTTP ${res.status}`);
+        }
+        const json = (await res.json()) as NasaFlaresApiResponse;
+        setFlaresData(json);
+      } catch (err) {
+        setFlaresError(err instanceof Error ? err.message : 'Unable to load solar flare events.');
+      } finally {
+        setFlaresLoading(false);
+      }
+    },
+    []
+  );
 
+  // Initial fetch
+  useEffect(() => {
+    void fetchNoaaAndIntelligence(false);
+  }, [fetchNoaaAndIntelligence]);
+
+  // Fetch flares initially & whenever date filter changes
+  useEffect(() => {
+    void fetchFlaresFeed(flareDateRange.startDate, flareDateRange.endDate, false);
+  }, [flareDateRange.startDate, flareDateRange.endDate, fetchFlaresFeed]);
+
+  // NOAA X-ray auto-refresh (~60s default, configurable)
   useEffect(() => {
     if (autoRefreshSec <= 0) return;
     const id = window.setInterval(() => {
-      void fetchTelemetry(false);
+      void fetchNoaaAndIntelligence(false);
     }, autoRefreshSec * 1000);
     return () => window.clearInterval(id);
-  }, [autoRefreshSec, fetchTelemetry]);
+  }, [autoRefreshSec, fetchNoaaAndIntelligence]);
+
+  // NASA DONKI flare auto-refresh (~15 minutes)
+  useEffect(() => {
+    if (autoRefreshSec <= 0) return;
+    const id = window.setInterval(() => {
+      void fetchFlaresFeed(flareDateRange.startDate, flareDateRange.endDate, false);
+    }, 15 * 60 * 1000);
+    return () => window.clearInterval(id);
+  }, [autoRefreshSec, flareDateRange.startDate, flareDateRange.endDate, fetchFlaresFeed]);
 
   useEffect(() => {
     if (!user || !user.emailVerified || !telemetry || alerts.length === 0) return;
@@ -143,6 +211,11 @@ function SolarSentinelShell() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleManualRefreshAll = () => {
+    void fetchNoaaAndIntelligence(true);
+    void fetchFlaresFeed(flareDateRange.startDate, flareDateRange.endDate, true);
+  };
+
   const userLabel = user
     ? profile?.displayName || user.displayName || user.email?.split('@')[0] || 'Account'
     : null;
@@ -170,12 +243,18 @@ function SolarSentinelShell() {
           onSelectTab={handleSelectDashboardTab}
           onExitToLanding={handleExitToLanding}
           telemetry={telemetry}
+          xrayData={xrayData}
+          flaresData={flaresData}
+          flaresLoading={flaresLoading}
+          flaresError={flaresError}
+          flareDateRange={flareDateRange}
+          onChangeFlareDateRange={setFlareDateRange}
           loading={loading}
           refreshing={refreshing}
           error={error}
           autoRefreshSec={autoRefreshSec}
           onChangeAutoRefresh={setAutoRefreshSec}
-          onManualRefresh={() => void fetchTelemetry(true)}
+          onManualRefresh={handleManualRefreshAll}
           isDarkTheme={isDarkTheme}
           onToggleTheme={() => setIsDarkTheme((prev) => !prev)}
         />

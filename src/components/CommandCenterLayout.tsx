@@ -63,7 +63,12 @@ import { PredictionRiskSection } from './PredictionRiskSection';
 import { AnalyticsSection } from './AnalyticsSection';
 import { AboutSection } from './AboutSection';
 import { SunCoronaVisualizer } from './SunCoronaVisualizer';
-import type { RiskLevel, SolarTelemetryResponse } from '../types/solar';
+import type {
+  NasaFlaresApiResponse,
+  NoaaXrayApiResponse,
+  RiskLevel,
+  SolarTelemetryResponse,
+} from '../types/solar';
 
 export type DashboardTab =
   | 'overview'
@@ -81,6 +86,12 @@ interface CommandCenterLayoutProps {
   onSelectTab: (tab: DashboardTab) => void;
   onExitToLanding: () => void;
   telemetry: SolarTelemetryResponse | null;
+  xrayData?: NoaaXrayApiResponse | null;
+  flaresData?: NasaFlaresApiResponse | null;
+  flaresLoading?: boolean;
+  flaresError?: string | null;
+  flareDateRange?: { startDate: string; endDate: string };
+  onChangeFlareDateRange?: (range: { startDate: string; endDate: string }) => void;
   loading: boolean;
   refreshing: boolean;
   error: string | null;
@@ -145,6 +156,12 @@ export function CommandCenterLayout({
   onSelectTab,
   onExitToLanding,
   telemetry,
+  xrayData = null,
+  flaresData = null,
+  flaresLoading = false,
+  flaresError = null,
+  flareDateRange,
+  onChangeFlareDateRange,
   loading,
   refreshing,
   error,
@@ -212,9 +229,32 @@ export function CommandCenterLayout({
     );
   }, [telemetry]);
 
+  const eventsSourceList = useMemo(() => {
+    if (flaresData) {
+      if (flaresData.events.length > 0 || flaresData.status === 'live') {
+        return flaresData.events;
+      }
+      return flaresData.supplementalNoaaEvents;
+    }
+    return (telemetry?.recentFlares ?? []).map((f) => ({
+      id: f.id,
+      source: f.source,
+      beginTime: f.beginTime,
+      peakTime: f.maxTime,
+      endTime: f.endTime,
+      classType: f.flareClass,
+      classLetter: f.classLetter,
+      magnitude: f.classMagnitude,
+      peakFluxWm2: f.peakFluxWm2,
+      sourceLocation: f.location || null,
+      activeRegionNum: f.region,
+      link: null,
+    }));
+  }, [flaresData, telemetry]);
+
   const filteredEvents = useMemo(() => {
     const q = eventsSearch.trim().toLowerCase();
-    return (telemetry?.recentFlares ?? []).filter((f) => {
+    return eventsSourceList.filter((f) => {
       if (eventsClassFilter === 'X' && f.classLetter !== 'X') return false;
       if (eventsClassFilter === 'M+' && f.classLetter !== 'M' && f.classLetter !== 'X') return false;
       if (
@@ -227,13 +267,13 @@ export function CommandCenterLayout({
       }
       if (!q) return true;
       return (
-        f.flareClass.toLowerCase().includes(q) ||
+        f.classType.toLowerCase().includes(q) ||
         f.source.toLowerCase().includes(q) ||
-        (f.region ? String(f.region).includes(q) : false) ||
-        f.location.toLowerCase().includes(q)
+        (f.activeRegionNum ? String(f.activeRegionNum).includes(q) : false) ||
+        (f.sourceLocation ? f.sourceLocation.toLowerCase().includes(q) : false)
       );
     });
-  }, [telemetry, eventsClassFilter, eventsSearch]);
+  }, [eventsSourceList, eventsClassFilter, eventsSearch]);
 
   const overviewFluxData = useMemo(() => {
     return (telemetry?.fluxSeries24h ?? []).slice(-60).map((pt) => ({
@@ -991,6 +1031,12 @@ export function CommandCenterLayout({
               {activeTab === 'live' && (
                 <LiveMonitoringSection
                   data={telemetry}
+                  xrayData={xrayData}
+                  flaresData={flaresData}
+                  flaresLoading={flaresLoading}
+                  flaresError={flaresError}
+                  flareDateRange={flareDateRange}
+                  onChangeFlareDateRange={onChangeFlareDateRange}
                   loading={loading}
                   refreshing={refreshing}
                   error={error}
@@ -1011,17 +1057,53 @@ export function CommandCenterLayout({
               {/* TAB 4: SOLAR EVENTS */}
               {activeTab === 'events' && (
                 <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-8">
-                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
+                  <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
                     <div className="space-y-1">
                       <p className="text-xs font-mono uppercase tracking-wider text-[#FF7518]">
-                        31-Day Solar Flare Catalog
+                        NASA DONKI &amp; NOAA Flare Event Catalog
                       </p>
                       <h2 className="font-display text-2xl font-semibold">
                         Solar Events &amp; Active Regions Explorer
                       </h2>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {flaresData?.status === 'live'
+                          ? `Live NASA DONKI FLR feed (${flaresData.events.length} events)`
+                          : flaresData?.error || 'Observed solar flare records'}
+                      </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3">
+                      {flareDateRange && onChangeFlareDateRange && (
+                        <div className="flex items-center gap-1.5 text-xs font-mono">
+                          <input
+                            type="date"
+                            aria-label="Start date"
+                            value={flareDateRange.startDate}
+                            max={flareDateRange.endDate}
+                            onChange={(e) =>
+                              onChangeFlareDateRange({
+                                ...flareDateRange,
+                                startDate: e.target.value,
+                              })
+                            }
+                            className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800"
+                          />
+                          <span className="text-slate-400">→</span>
+                          <input
+                            type="date"
+                            aria-label="End date"
+                            value={flareDateRange.endDate}
+                            min={flareDateRange.startDate}
+                            onChange={(e) =>
+                              onChangeFlareDateRange({
+                                ...flareDateRange,
+                                endDate: e.target.value,
+                              })
+                            }
+                            className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800"
+                          />
+                        </div>
+                      )}
                       <div className="relative">
                         <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                         <input
@@ -1051,6 +1133,28 @@ export function CommandCenterLayout({
                     </div>
                   </div>
 
+                  {/* M-Class & X-Class Count Summary Strip */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+                      <div className="text-xs text-slate-500 dark:text-slate-400">Total Filtered Flares</div>
+                      <div className="font-mono text-2xl font-bold tabular-nums mt-1">
+                        {filteredEvents.length}
+                      </div>
+                    </div>
+                    <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+                      <div className="text-xs text-slate-500 dark:text-slate-400">M-Class Flares (Window)</div>
+                      <div className="font-mono text-2xl font-bold text-[#FF7518] tabular-nums mt-1">
+                        {flaresData ? flaresData.counts.mClassCount : mxFlares.filter((f) => f.classLetter === 'M').length}
+                      </div>
+                    </div>
+                    <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+                      <div className="text-xs text-slate-500 dark:text-slate-400">X-Class Flares (Window)</div>
+                      <div className="font-mono text-2xl font-bold text-rose-500 tabular-nums mt-1">
+                        {flaresData ? flaresData.counts.xClassCount : mxFlares.filter((f) => f.classLetter === 'X').length}
+                      </div>
+                    </div>
+                  </div>
+
                   <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
                     <div className="overflow-x-auto max-h-[480px] overflow-y-auto">
                       <table className="w-full text-left border-collapse text-xs">
@@ -1066,17 +1170,25 @@ export function CommandCenterLayout({
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 font-mono tabular-nums">
-                          {filteredEvents.length === 0 ? (
+                          {flaresLoading ? (
                             <tr>
                               <td colSpan={7} className="py-10 text-center text-slate-400 font-sans">
-                                No solar flare events match your current filter criteria.
+                                Fetching flare records for selected dates...
+                              </td>
+                            </tr>
+                          ) : filteredEvents.length === 0 ? (
+                            <tr>
+                              <td colSpan={7} className="py-10 text-center text-slate-400 font-sans">
+                                No solar flare events match your selected date range and filter criteria.
                               </td>
                             </tr>
                           ) : (
                             filteredEvents.map((ev) => (
                               <tr key={ev.id} className="hover:bg-slate-50 dark:hover:bg-[#111836]/60">
                                 <td className="py-2.5 px-4">{ev.beginTime.slice(0, 16).replace('T', ' ')}</td>
-                                <td className="py-2.5 px-4">{ev.maxTime.slice(0, 16).replace('T', ' ')}</td>
+                                <td className="py-2.5 px-4">
+                                  {ev.peakTime ? ev.peakTime.slice(0, 16).replace('T', ' ') : '—'}
+                                </td>
                                 <td
                                   className={`py-2.5 px-4 font-semibold ${
                                     ev.classLetter === 'X'
@@ -1088,11 +1200,15 @@ export function CommandCenterLayout({
                                           : 'text-slate-400'
                                   }`}
                                 >
-                                  {ev.flareClass}
+                                  {ev.classType}
                                 </td>
-                                <td className="py-2.5 px-4 text-right">{ev.peakFluxWm2.toExponential(2)}</td>
-                                <td className="py-2.5 px-4 text-right">{ev.region ? `AR ${ev.region}` : '—'}</td>
-                                <td className="py-2.5 px-4">{ev.location || '—'}</td>
+                                <td className="py-2.5 px-4 text-right">
+                                  {ev.peakFluxWm2 !== null ? ev.peakFluxWm2.toExponential(2) : 'N/A'}
+                                </td>
+                                <td className="py-2.5 px-4 text-right">
+                                  {ev.activeRegionNum ? `AR ${ev.activeRegionNum}` : '—'}
+                                </td>
+                                <td className="py-2.5 px-4">{ev.sourceLocation || '—'}</td>
                                 <td className="py-2.5 px-4 font-sans text-slate-500 dark:text-slate-400">{ev.source}</td>
                               </tr>
                             ))

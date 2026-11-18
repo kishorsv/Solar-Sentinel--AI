@@ -217,3 +217,84 @@ export interface SavedReportDoc {
   currentFluxWm2: number;
   createdAt: unknown;
 }
+
+export interface NoaaXraySeriesPoint {
+  timestamp: string;
+  timestampMs: number;
+  satellite: number;
+  longChannelFluxWm2: number | null;
+  shortChannelFluxWm2: number | null;
+  hardnessRatio: number | null;
+  flareClass: string;
+}
+
+export interface NoaaXrayApiResponse {
+  source: {
+    name: string;
+    endpoint: string;
+    attribution: string;
+  };
+  status: 'live' | 'cached' | 'unavailable';
+  cached: boolean;
+  cacheAgeSeconds: number;
+  lastSynchronizedAt: string;
+  observationIsStale: boolean;
+  latestObservation: {
+    timestamp: string;
+    satellite: number;
+    longChannelFluxWm2: number | null;
+    shortChannelFluxWm2: number | null;
+    hardnessRatio: number | null;
+    flareClass: string;
+  } | null;
+  validation: {
+    totalRawRecords: number;
+    validRecords: number;
+    rejectedRecords: number;
+  };
+  series: NoaaXraySeriesPoint[];
+  error: string | null;
+}
+
+export interface NasaFlareRecord {
+  id: string;
+  source: 'NASA DONKI' | 'NOAA GOES-18' | 'NOAA Edited XRA';
+  beginTime: string;
+  peakTime: string | null;
+  endTime: string | null;
+  classType: string;
+  classLetter: 'A' | 'B' | 'C' | 'M' | 'X';
+  magnitude: number;
+  peakFluxWm2: number | null;
+  sourceLocation: string | null;
+  activeRegionNum: number | null;
+  link: string | null;
+}
+
+export interface NasaFlaresApiResponse {
+  source: {
+    name: string;
+    endpoint: string;
+    attribution: string;
+    apiKeyConfigured: boolean;
+  };
+  query: {
+    startDate: string;
+    endDate: string;
+    classFilter: 'ALL' | 'C+' | 'M+' | 'X';
+  };
+  status: 'live' | 'cached' | 'rate_limited' | 'unavailable';
+  cached: boolean;
+  cacheAgeSeconds: number;
+  lastSynchronizedAt: string;
+  counts: {
+    total: number;
+    mClassCount: number;
+    xClassCount: number;
+    cClassCount: number;
+  };
+  events: NasaFlareRecord[];
+  supplementalNoaaEvents: NasaFlareRecord[];
+  error: string | null;
+}
+

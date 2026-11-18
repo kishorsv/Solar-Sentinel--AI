@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   AlertCircle,
+  Calendar,
   CheckCircle2,
   Clock,
   RefreshCw,
@@ -17,10 +18,20 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { SolarTelemetryResponse } from '../types/solar';
+import type {
+  NasaFlaresApiResponse,
+  NoaaXrayApiResponse,
+  SolarTelemetryResponse,
+} from '../types/solar';
 
 interface LiveMonitoringSectionProps {
   data: SolarTelemetryResponse | null;
+  xrayData?: NoaaXrayApiResponse | null;
+  flaresData?: NasaFlaresApiResponse | null;
+  flaresLoading?: boolean;
+  flaresError?: string | null;
+  flareDateRange?: { startDate: string; endDate: string };
+  onChangeFlareDateRange?: (range: { startDate: string; endDate: string }) => void;
   loading: boolean;
   refreshing: boolean;
   error: string | null;
@@ -49,6 +60,12 @@ function flareClassTone(letter: string): string {
 
 export function LiveMonitoringSection({
   data,
+  xrayData,
+  flaresData,
+  flaresLoading = false,
+  flaresError = null,
+  flareDateRange,
+  onChangeFlareDateRange,
   loading,
   refreshing,
   error,
@@ -57,21 +74,70 @@ export function LiveMonitoringSection({
   onManualRefresh,
 }: LiveMonitoringSectionProps) {
   const [fluxWindow, setFluxWindow] = useState<'24h' | '7d'>('24h');
-  const [flareFilter, setFlareFilter] = useState<'ALL' | 'C+' | 'M+'>('ALL');
+  const [flareFilter, setFlareFilter] = useState<'ALL' | 'C+' | 'M+' | 'X'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Prefer live 1-day NOAA GOES endpoint (/api/solar/xray) for 24h series
   const chartSeries = useMemo(() => {
+    if (fluxWindow === '24h' && xrayData && xrayData.series.length > 0) {
+      return xrayData.series.map((pt) => ({
+        timeTag: pt.timestamp,
+        longFlux: pt.longChannelFluxWm2,
+        shortFlux: pt.shortChannelFluxWm2,
+        hardnessRatio: pt.hardnessRatio,
+        flareClass: pt.flareClass,
+        label: formatShortUtc(pt.timestamp, false),
+      }));
+    }
     const raw = fluxWindow === '24h' ? data?.fluxSeries24h ?? [] : data?.fluxSeries7d ?? [];
     return raw.map((pt) => ({
-      ...pt,
+      timeTag: pt.timeTag,
+      longFlux: pt.longFlux,
+      shortFlux: pt.shortFlux,
+      hardnessRatio: pt.hardnessRatio,
+      flareClass: pt.flareClass,
       label: formatShortUtc(pt.timeTag, fluxWindow === '7d'),
     }));
-  }, [data, fluxWindow]);
+  }, [data, xrayData, fluxWindow]);
+
+  // Unified flare records: prefer NASA DONKI live records, fallback transparently to attributed supplemental/NOAA records
+  const activeFlareRecords = useMemo(() => {
+    if (flaresData) {
+      if (flaresData.events.length > 0) return flaresData.events;
+      if (flaresData.status === 'live') return flaresData.events; // legitimately empty NASA date window
+      return flaresData.supplementalNoaaEvents;
+    }
+    return (data?.recentFlares ?? []).map((f) => ({
+      id: f.id,
+      source: f.source,
+      beginTime: f.beginTime,
+      peakTime: f.maxTime,
+      endTime: f.endTime,
+      classType: f.flareClass,
+      classLetter: f.classLetter,
+      magnitude: f.classMagnitude,
+      peakFluxWm2: f.peakFluxWm2,
+      sourceLocation: f.location || null,
+      activeRegionNum: f.region,
+      link: null,
+    }));
+  }, [flaresData, data]);
+
+  const mClassCount = useMemo(() => {
+    if (flaresData) return flaresData.counts.mClassCount;
+    return activeFlareRecords.filter((f) => f.classLetter === 'M').length;
+  }, [flaresData, activeFlareRecords]);
+
+  const xClassCount = useMemo(() => {
+    if (flaresData) return flaresData.counts.xClassCount;
+    return activeFlareRecords.filter((f) => f.classLetter === 'X').length;
+  }, [flaresData, activeFlareRecords]);
 
   const filteredFlares = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return (data?.recentFlares ?? [])
+    return activeFlareRecords
       .filter((f) => {
+        if (flareFilter === 'X' && f.classLetter !== 'X') return false;
         if (flareFilter === 'M+' && f.classLetter !== 'M' && f.classLetter !== 'X') return false;
         if (
           flareFilter === 'C+' &&
@@ -83,23 +149,58 @@ export function LiveMonitoringSection({
         }
         if (!q) return true;
         return (
-          f.flareClass.toLowerCase().includes(q) ||
+          f.classType.toLowerCase().includes(q) ||
           f.source.toLowerCase().includes(q) ||
-          (f.region ? String(f.region).includes(q) : false) ||
-          f.location.toLowerCase().includes(q)
+          (f.activeRegionNum ? String(f.activeRegionNum).includes(q) : false) ||
+          (f.sourceLocation ? f.sourceLocation.toLowerCase().includes(q) : false)
         );
       })
-      .slice(0, 60);
-  }, [data, flareFilter, searchQuery]);
+      .slice(0, 75);
+  }, [activeFlareRecords, flareFilter, searchQuery]);
 
-  const sourcesList = data
-    ? [
-        data.sources.noaaFlux,
-        data.sources.noaaFlares,
-        data.sources.noaaRegions,
-        data.sources.nasaDonki,
-      ]
-    : [];
+  const latestObs = xrayData?.latestObservation;
+  const displaySatellite = latestObs?.satellite ?? data?.currentFlux.satellite ?? null;
+  const displayLongFlux = latestObs?.longChannelFluxWm2 ?? data?.currentFlux.longFluxWm2 ?? null;
+  const displayShortFlux = latestObs?.shortChannelFluxWm2 ?? data?.currentFlux.shortFluxWm2 ?? null;
+  const displayObsTime = latestObs?.timestamp ?? data?.currentFlux.timeTag ?? null;
+  const displayClass = latestObs?.flareClass ?? data?.currentFlux.flareClass ?? 'Unknown';
+  const displayHardness = latestObs?.hardnessRatio ?? data?.currentFlux.hardnessRatio ?? null;
+  const syncTime = xrayData?.lastSynchronizedAt ?? data?.fetchedAt ?? null;
+
+  const isCachedOrStale =
+    Boolean(xrayData?.cached) || Boolean(xrayData?.observationIsStale) || Boolean(data?.isStale);
+
+  const sourcesList = useMemo(() => {
+    const list = [];
+    if (xrayData) {
+      list.push({
+        name: xrayData.source.name,
+        status: xrayData.status,
+        detail: `${xrayData.validation.validRecords.toLocaleString()} valid / ${xrayData.validation.rejectedRecords} rejected · Sat GOES-${displaySatellite ?? '?'}`,
+      });
+    } else if (data) {
+      list.push(data.sources.noaaFlux);
+    }
+
+    if (flaresData) {
+      list.push({
+        name: flaresData.source.name,
+        status: flaresData.status === 'live' ? 'live' : flaresData.status === 'cached' ? 'cached' : 'unavailable',
+        detail:
+          flaresData.status === 'live'
+            ? `${flaresData.events.length} NASA DONKI events (${flaresData.query.startDate} to ${flaresData.query.endDate})`
+            : flaresData.error || 'NASA DONKI unavailable',
+      });
+    } else if (data) {
+      list.push(data.sources.nasaDonki);
+    }
+
+    if (data) {
+      list.push(data.sources.noaaFlares);
+      list.push(data.sources.noaaRegions);
+    }
+    return list;
+  }, [xrayData, flaresData, data, displaySatellite]);
 
   return (
     <section id="live-monitoring" className="max-w-[1320px] mx-auto px-4 sm:px-6 py-10 space-y-8">
@@ -107,14 +208,18 @@ export function LiveMonitoringSection({
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-slate-200 dark:border-slate-800/80 pb-6">
         <div className="space-y-2 max-w-2xl">
           <p className="text-xs font-mono uppercase tracking-wider text-[#FF7518]">
-            Live Space Weather Telemetry
+            Observed Space Weather Telemetry
           </p>
           <h2 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-[#F5F7FF] tracking-tight">
-            NOAA GOES X-Ray Flux &amp; Flare Monitoring
+            NOAA GOES X-Ray Flux &amp; NASA DONKI Monitoring
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-            Direct 1-minute dual-band X-ray flux from GOES-{data?.currentFlux.satellite ?? 18},
-            combined with 31-day NOAA flare records and active solar magnetic region telemetry.
+            Direct 1-minute X-ray observations from{' '}
+            <span className="font-mono text-xs">
+              GOES-{displaySatellite ?? 'Primary'}
+            </span>{' '}
+            combined with official flare event records. Observed measurements and historical flare
+            logs are displayed verbatim without fabricated values.
           </p>
         </div>
 
@@ -122,7 +227,7 @@ export function LiveMonitoringSection({
           <div className="flex items-center gap-2 text-xs font-mono text-slate-700 dark:text-slate-300 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2">
             <Clock className="w-3.5 h-3.5 text-[#FF7518] shrink-0" />
             <span className="whitespace-nowrap">
-              {data ? `UTC ${formatShortUtc(data.fetchedAt, true)}` : 'Syncing...'}
+              {syncTime ? `Synced UTC ${formatShortUtc(syncTime, true)}` : 'Syncing...'}
             </span>
           </div>
 
@@ -159,16 +264,18 @@ export function LiveMonitoringSection({
         </div>
       </div>
 
-      {/* Error & Stale Data States */}
-      {error && (
+      {/* Error & Stale/Cached Data States */}
+      {(error || flaresError || xrayData?.error) && (
         <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-300 dark:border-rose-800/70 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <WifiOff className="w-5 h-5 text-rose-500 dark:text-rose-400 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <p className="text-sm font-semibold text-rose-900 dark:text-rose-200">
-                Upstream Telemetry Connection Issue
+                Upstream Telemetry Notice
               </p>
-              <p className="text-xs text-rose-700 dark:text-rose-300/90">{error}</p>
+              <p className="text-xs text-rose-700 dark:text-rose-300/90">
+                {error || flaresError || xrayData?.error}
+              </p>
             </div>
           </div>
           <button
@@ -181,13 +288,16 @@ export function LiveMonitoringSection({
         </div>
       )}
 
-      {data?.isStale && (
+      {isCachedOrStale && (
         <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700/60 rounded-lg p-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 text-xs text-amber-900 dark:text-amber-200">
             <AlertCircle className="w-4 h-4 text-[#FF7518] shrink-0" />
             <span>
-              Serving cached telemetry ({data.cacheAgeSeconds}s old) while upstream NOAA endpoint
-              recovers.
+              Cached or stale observation detected — original observation timestamp:{' '}
+              <span className="font-mono font-semibold">
+                {displayObsTime ? displayObsTime.replace('T', ' ').slice(0, 19) + ' UTC' : 'Unknown'}
+              </span>
+              {xrayData?.cacheAgeSeconds ? ` (cached ${xrayData.cacheAgeSeconds}s ago)` : ''}.
             </span>
           </div>
           <button
@@ -201,7 +311,7 @@ export function LiveMonitoringSection({
       )}
 
       {/* Upstream Data Provenance Status Grid */}
-      {data && (
+      {sourcesList.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {sourcesList.map((src) => {
             const isLive = src.status === 'live';
@@ -241,7 +351,7 @@ export function LiveMonitoringSection({
         </div>
       )}
 
-      {loading && !data ? (
+      {loading && !data && !xrayData ? (
         <div className="space-y-6 animate-pulse">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[1, 2, 3, 4].map((i) => (
@@ -251,108 +361,128 @@ export function LiveMonitoringSection({
           <div className="h-80 bg-slate-200 dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800 rounded-lg" />
         </div>
       ) : (
-        data && (
-          <>
-            {/* 4-Column Live Observation Metrics */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-1.5">
-                <p className="text-xs text-slate-500 dark:text-slate-400">0.1–0.8 nm X-Ray Flux</p>
-                <p className="font-mono text-2xl font-semibold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
-                  {data.currentFlux.longFluxWm2.toExponential(2)}
+        <>
+          {/* 4-Column Live Observation Metrics */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-1.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Latest Long X-Ray Flux (0.1–0.8 nm)
+              </p>
+              <p className="font-mono text-2xl font-semibold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
+                {displayLongFlux !== null ? displayLongFlux.toExponential(2) : 'N/A'}
+                {displayLongFlux !== null && (
                   <span className="text-xs text-slate-400 font-normal ml-1.5">W/m²</span>
-                </p>
-                <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                  Class <span className="text-[#FF7518] dark:text-[#FFC857] font-semibold">{data.currentFlux.flareClass}</span> · GOES-{data.currentFlux.satellite}
+                )}
+              </p>
+              <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                Class{' '}
+                <span className="text-[#FF7518] dark:text-[#FFC857] font-semibold">
+                  {displayClass}
+                </span>{' '}
+                · GOES-{displaySatellite ?? 'N/A'}
+              </p>
+            </div>
+
+            <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-1.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Short Channel (0.05–0.4 nm) &amp; Time
+              </p>
+              <p className="font-mono text-2xl font-semibold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
+                {displayShortFlux !== null ? displayShortFlux.toExponential(2) : 'N/A'}
+                {displayShortFlux !== null && (
+                  <span className="text-xs text-slate-400 font-normal ml-1.5">W/m²</span>
+                )}
+              </p>
+              <p className="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">
+                Obs: {displayObsTime ? `${formatShortUtc(displayObsTime, true)} UTC` : 'N/A'} · S/L{' '}
+                {displayHardness !== null ? displayHardness.toFixed(3) : 'N/A'}
+              </p>
+            </div>
+
+            <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-1.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                M-Class &amp; X-Class Flare Counts
+              </p>
+              <div className="flex items-baseline gap-4 font-mono tabular-nums">
+                <div>
+                  <span className="text-2xl font-bold text-[#FF7518]">{mClassCount}</span>
+                  <span className="text-xs text-slate-400 ml-1">M-Class</span>
+                </div>
+                <div>
+                  <span className="text-2xl font-bold text-rose-500">{xClassCount}</span>
+                  <span className="text-xs text-slate-400 ml-1">X-Class</span>
+                </div>
+              </div>
+              <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                Window: {flaresData ? `${flaresData.query.startDate} → ${flaresData.query.endDate}` : '30d'}
+              </p>
+            </div>
+
+            <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-1.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                NOAA Radio Blackout Scale &amp; Regions
+              </p>
+              <p className="font-mono text-2xl font-semibold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
+                R{data?.currentFlux.rScaleCurrent ?? 0}
+                <span className="text-xs text-slate-400 font-normal ml-1.5 capitalize">
+                  {data?.currentFlux.rScaleText ?? 'none'}
+                </span>
+              </p>
+              <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                Active Regions: {data?.activeRegions.length ?? 0} · F10.7:{' '}
+                {data?.currentFlux.f107Flux ?? 'N/A'}
+              </p>
+            </div>
+          </div>
+
+          {/* Live Dual-Channel X-Ray Flux Chart */}
+          <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#F5F7FF]">
+                  Live GOES-{displaySatellite ?? 18} X-Ray Flux Time-Series
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Source:{' '}
+                  {fluxWindow === '24h' && xrayData
+                    ? xrayData.source.attribution
+                    : 'NOAA SWPC GOES-18 7-Day Feed'}{' '}
+                  · Logarithmic irradiance (W/m²) with C1, M1, and X1 thresholds
                 </p>
               </div>
 
-              <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-1.5">
-                <p className="text-xs text-slate-500 dark:text-slate-400">Hardness Ratio &amp; F10.7 Radio</p>
-                <p className="font-mono text-2xl font-semibold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
-                  {data.currentFlux.hardnessRatio.toFixed(4)}
-                  <span className="text-xs text-slate-400 font-normal ml-1.5">S/L</span>
-                </p>
-                <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                  F10.7cm:{' '}
-                  <span className="text-sky-600 dark:text-[#37BFFF]">
-                    {data.currentFlux.f107Flux !== null ? `${data.currentFlux.f107Flux} sfu` : '—'}
-                  </span>
-                </p>
-              </div>
-
-              <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-1.5">
-                <p className="text-xs text-slate-500 dark:text-slate-400">Active Sunspot Regions</p>
-                <p className="font-mono text-2xl font-semibold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
-                  {data.activeRegions.length}
-                  <span className="text-xs text-slate-400 font-normal ml-1.5">regions</span>
-                </p>
-                <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                  Complex (βγ/δ):{' '}
-                  <span className="text-[#FF7518] dark:text-[#FFC857]">
-                    {data.activeRegions.filter((r) => /G|D/i.test(r.magClass)).length}
-                  </span>
-                </p>
-              </div>
-
-              <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-1.5">
-                <p className="text-xs text-slate-500 dark:text-slate-400">Official NOAA R-Scale (Radio)</p>
-                <p className="font-mono text-2xl font-semibold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
-                  R{data.currentFlux.rScaleCurrent}
-                  <span className="text-xs text-slate-400 font-normal ml-1.5 capitalize">
-                    {data.currentFlux.rScaleText}
-                  </span>
-                </p>
-                <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                  NOAA 24h R1–R2:{' '}
-                  <span className="text-slate-800 dark:text-slate-200">
-                    {data.currentFlux.noaaMinorProb24h !== null
-                      ? `${data.currentFlux.noaaMinorProb24h}%`
-                      : '—'}
-                  </span>{' '}
-                  · R3+: {data.currentFlux.noaaMajorProb24h !== null ? `${data.currentFlux.noaaMajorProb24h}%` : '—'}
-                </p>
+              <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg self-start">
+                <button
+                  type="button"
+                  onClick={() => setFluxWindow('24h')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    fluxWindow === '24h'
+                      ? 'bg-[#FF7518] text-[#03040A] font-semibold'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                  }`}
+                >
+                  24 Hours (1-Day Feed)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFluxWindow('7d')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    fluxWindow === '7d'
+                      ? 'bg-[#FF7518] text-[#03040A] font-semibold'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                  }`}
+                >
+                  7 Days
+                </button>
               </div>
             </div>
 
-            {/* Live Dual-Channel X-Ray Flux Chart */}
-            <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#F5F7FF]">
-                    Live GOES-{data.currentFlux.satellite} X-Ray Flux Telemetry
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Logarithmic irradiance (W/m²) with C1 (10⁻⁶), M1 (10⁻⁵), and X1 (10⁻⁴) thresholds
-                  </p>
+            <div className="h-[320px] w-full">
+              {chartSeries.length === 0 ? (
+                <div className="h-full flex items-center justify-center text-xs text-slate-400 border border-slate-200 dark:border-slate-800 rounded-lg">
+                  No valid NOAA GOES X-ray measurements available in the current window.
                 </div>
-
-                <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg self-start">
-                  <button
-                    type="button"
-                    onClick={() => setFluxWindow('24h')}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      fluxWindow === '24h'
-                        ? 'bg-[#FF7518] text-[#03040A] font-semibold'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-                    }`}
-                  >
-                    24 Hours
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFluxWindow('7d')}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      fluxWindow === '7d'
-                        ? 'bg-[#FF7518] text-[#03040A] font-semibold'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-                    }`}
-                  >
-                    7 Days
-                  </button>
-                </div>
-              </div>
-
-              <div className="h-[320px] w-full">
+              ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={chartSeries} margin={{ top: 10, right: 20, left: 6, bottom: 5 }}>
                     <CartesianGrid stroke="#334155" strokeOpacity={0.25} strokeDasharray="3 3" vertical={false} />
@@ -372,14 +502,24 @@ export function LiveMonitoringSection({
                         const pt = payload[0].payload;
                         return (
                           <div className="bg-[#03040A] border border-slate-700 rounded-lg p-3 text-xs font-mono space-y-1 shadow-xl text-slate-100">
-                            <div className="text-slate-300">{pt.timeTag.replace('T', ' ').slice(0, 19)} UTC</div>
+                            <div className="text-slate-300">
+                              {pt.timeTag.replace('T', ' ').slice(0, 19)} UTC
+                            </div>
                             <div className="text-[#FFC857]">
-                              0.1–0.8 nm: {Number(pt.longFlux).toExponential(2)} W/m² ({pt.flareClass})
+                              0.1–0.8 nm:{' '}
+                              {pt.longFlux !== null
+                                ? `${Number(pt.longFlux).toExponential(2)} W/m² (${pt.flareClass})`
+                                : 'Missing'}
                             </div>
                             <div className="text-[#37BFFF]">
-                              0.05–0.4 nm: {Number(pt.shortFlux).toExponential(2)} W/m²
+                              0.05–0.4 nm:{' '}
+                              {pt.shortFlux !== null
+                                ? `${Number(pt.shortFlux).toExponential(2)} W/m²`
+                                : 'Missing'}
                             </div>
-                            <div className="text-slate-400">Hardness S/L: {pt.hardnessRatio}</div>
+                            <div className="text-slate-400">
+                              Hardness S/L: {pt.hardnessRatio !== null ? pt.hardnessRatio : 'N/A'}
+                            </div>
                           </div>
                         );
                       }}
@@ -412,6 +552,7 @@ export function LiveMonitoringSection({
                       stroke="#FF7518"
                       strokeWidth={1.8}
                       dot={false}
+                      connectNulls={false}
                       isAnimationActive={false}
                     />
                     <Line
@@ -422,162 +563,213 @@ export function LiveMonitoringSection({
                       strokeWidth={1.2}
                       strokeOpacity={0.8}
                       dot={false}
+                      connectNulls={false}
                       isAnimationActive={false}
                     />
                   </LineChart>
                 </ResponsiveContainer>
-              </div>
+              )}
             </div>
+          </div>
 
-            {/* Flare Catalog & Active Regions Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-7 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
+          {/* Solar Flare Events (NASA DONKI + NOAA Attribution) & Active Regions Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-7 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
+              <div className="flex flex-col gap-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#F5F7FF]">
-                      Recent Solar Flare Catalog
+                      Solar Flare Event History
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Deduplicated 31-day NOAA GOES &amp; Edited XRA events ({data.recentFlares.length} total)
+                      {flaresData?.status === 'live'
+                        ? `NASA DONKI FLR (${flaresData.events.length} events)`
+                        : flaresData?.error || 'NOAA GOES & Edited XRA verified flare log'}
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="relative">
-                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  {flareDateRange && onChangeFlareDateRange && (
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+                      <Calendar className="w-3.5 h-3.5 text-[#FF7518]" />
                       <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Filter class or region..."
-                        className="pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 rounded-md text-slate-900 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-[#FF7518] w-40"
+                        type="date"
+                        aria-label="Flare start date"
+                        value={flareDateRange.startDate}
+                        max={flareDateRange.endDate}
+                        onChange={(e) =>
+                          onChangeFlareDateRange({
+                            ...flareDateRange,
+                            startDate: e.target.value,
+                          })
+                        }
+                        className="px-2 py-1 rounded bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800"
+                      />
+                      <span className="text-slate-400">→</span>
+                      <input
+                        type="date"
+                        aria-label="Flare end date"
+                        value={flareDateRange.endDate}
+                        min={flareDateRange.startDate}
+                        onChange={(e) =>
+                          onChangeFlareDateRange({
+                            ...flareDateRange,
+                            endDate: e.target.value,
+                          })
+                        }
+                        className="px-2 py-1 rounded bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800"
                       />
                     </div>
-                    <div className="flex items-center gap-1 p-0.5 bg-slate-100 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-md">
-                      {(['ALL', 'C+', 'M+'] as const).map((tab) => (
-                        <button
-                          key={tab}
-                          type="button"
-                          onClick={() => setFlareFilter(tab)}
-                          className={`px-2.5 py-1 text-xs font-mono rounded transition-colors cursor-pointer ${
-                            flareFilter === tab
-                              ? 'bg-[#FF7518] text-[#03040A] font-semibold'
-                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-                          }`}
-                        >
-                          {tab}
-                        </button>
-                      ))}
-                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Filter class, location, region..."
+                      className="pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 rounded-md text-slate-900 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-[#FF7518] w-48"
+                    />
+                  </div>
+                  <div className="flex items-center gap-1 p-0.5 bg-slate-100 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-md">
+                    {(['ALL', 'C+', 'M+', 'X'] as const).map((tab) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        onClick={() => setFlareFilter(tab)}
+                        className={`px-2.5 py-1 text-xs font-mono rounded transition-colors cursor-pointer ${
+                          flareFilter === tab
+                            ? 'bg-[#FF7518] text-[#03040A] font-semibold'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                        }`}
+                      >
+                        {tab}
+                      </button>
+                    ))}
                   </div>
                 </div>
-
-                <div className="overflow-x-auto max-h-[340px] overflow-y-auto border border-slate-200 dark:border-slate-800/70 rounded-lg">
-                  <table className="w-full text-left border-collapse text-xs">
-                    <thead className="sticky top-0 bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono">
-                      <tr>
-                        <th className="py-2.5 px-3 font-medium">Peak UTC</th>
-                        <th className="py-2.5 px-3 font-medium">Class</th>
-                        <th className="py-2.5 px-3 font-medium text-right">Peak Flux</th>
-                        <th className="py-2.5 px-3 font-medium text-right">Region</th>
-                        <th className="py-2.5 px-3 font-medium">Source</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 font-mono tabular-nums">
-                      {filteredFlares.length === 0 ? (
-                        <tr>
-                          <td colSpan={5} className="py-8 text-center text-slate-400 font-sans">
-                            No flare events match the selected class filter.
-                          </td>
-                        </tr>
-                      ) : (
-                        filteredFlares.map((fl) => (
-                          <tr key={fl.id} className="hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors">
-                            <td className="py-2 px-3 text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                              {formatShortUtc(fl.maxTime, true)}
-                            </td>
-                            <td className={`py-2 px-3 whitespace-nowrap ${flareClassTone(fl.classLetter)}`}>
-                              {fl.flareClass}
-                            </td>
-                            <td className="py-2 px-3 text-right text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                              {fl.peakFluxWm2.toExponential(2)}
-                            </td>
-                            <td className="py-2 px-3 text-right text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                              {fl.region ? `AR ${fl.region}` : '—'}
-                            </td>
-                            <td className="py-2 px-3 text-slate-500 dark:text-slate-400 font-sans whitespace-nowrap">
-                              {fl.source}
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
               </div>
 
-              <div className="lg:col-span-5 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
-                <div>
-                  <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#F5F7FF]">
-                    Active Solar Regions
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Current NOAA magnetic classifications &amp; region flare counts
-                  </p>
-                </div>
-
-                <div className="overflow-x-auto max-h-[340px] overflow-y-auto border border-slate-200 dark:border-slate-800/70 rounded-lg">
-                  <table className="w-full text-left border-collapse text-xs">
-                    <thead className="sticky top-0 bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono">
+              <div className="overflow-x-auto max-h-[340px] overflow-y-auto border border-slate-200 dark:border-slate-800/70 rounded-lg">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="sticky top-0 bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono">
+                    <tr>
+                      <th className="py-2.5 px-3 font-medium">Peak / Begin UTC</th>
+                      <th className="py-2.5 px-3 font-medium">Class</th>
+                      <th className="py-2.5 px-3 font-medium">Location</th>
+                      <th className="py-2.5 px-3 font-medium text-right">Region</th>
+                      <th className="py-2.5 px-3 font-medium">Source</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 font-mono tabular-nums">
+                    {flaresLoading ? (
                       <tr>
-                        <th className="py-2.5 px-3 font-medium">Region</th>
-                        <th className="py-2.5 px-3 font-medium">Loc</th>
-                        <th className="py-2.5 px-3 font-medium">Mag</th>
-                        <th className="py-2.5 px-3 font-medium text-right">Area</th>
-                        <th className="py-2.5 px-3 font-medium text-right">C / M / X</th>
+                        <td colSpan={5} className="py-8 text-center text-slate-400 font-sans">
+                          Querying solar flare event records...
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 font-mono tabular-nums">
-                      {data.activeRegions.length === 0 ? (
-                        <tr>
-                          <td colSpan={5} className="py-8 text-center text-slate-400 font-sans">
-                            No numbered active solar regions reported today.
+                    ) : filteredFlares.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="py-8 text-center text-slate-400 font-sans">
+                          No solar flare events recorded for the selected date range and class filter.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredFlares.map((fl) => (
+                        <tr
+                          key={fl.id}
+                          className={`hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors ${
+                            fl.classLetter === 'M' || fl.classLetter === 'X'
+                              ? 'bg-[#FF7518]/5'
+                              : ''
+                          }`}
+                        >
+                          <td className="py-2 px-3 text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                            {formatShortUtc(fl.peakTime || fl.beginTime, true)}
+                          </td>
+                          <td className={`py-2 px-3 whitespace-nowrap ${flareClassTone(fl.classLetter)}`}>
+                            {fl.classType}
+                          </td>
+                          <td className="py-2 px-3 text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                            {fl.sourceLocation || '—'}
+                          </td>
+                          <td className="py-2 px-3 text-right text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                            {fl.activeRegionNum ? `AR ${fl.activeRegionNum}` : '—'}
+                          </td>
+                          <td className="py-2 px-3 text-slate-500 dark:text-slate-400 font-sans whitespace-nowrap">
+                            {fl.source}
                           </td>
                         </tr>
-                      ) : (
-                        data.activeRegions.map((reg) => (
-                          <tr key={reg.region} className="hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors">
-                            <td className="py-2 px-3 text-slate-900 dark:text-slate-100 font-semibold whitespace-nowrap">
-                              AR {reg.region}
-                            </td>
-                            <td className="py-2 px-3 text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                              {reg.location}
-                            </td>
-                            <td
-                              className={`py-2 px-3 whitespace-nowrap ${
-                                /G|D/i.test(reg.magClass)
-                                  ? 'text-[#FF7518] dark:text-[#FFC857] font-semibold'
-                                  : 'text-slate-600 dark:text-slate-300'
-                              }`}
-                            >
-                              {reg.magClass}
-                            </td>
-                            <td className="py-2 px-3 text-right text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                              {reg.area}
-                            </td>
-                            <td className="py-2 px-3 text-right text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                              {reg.cFlares} / {reg.mFlares} / {reg.xFlares}
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
+                      ))
+                    )}
+                  </tbody>
+                </table>
               </div>
             </div>
-          </>
-        )
+
+            <div className="lg:col-span-5 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
+              <div>
+                <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#F5F7FF]">
+                  Active Solar Regions
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Current NOAA magnetic classifications &amp; region flare counts
+                </p>
+              </div>
+
+              <div className="overflow-x-auto max-h-[340px] overflow-y-auto border border-slate-200 dark:border-slate-800/70 rounded-lg">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="sticky top-0 bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono">
+                    <tr>
+                      <th className="py-2.5 px-3 font-medium">Region</th>
+                      <th className="py-2.5 px-3 font-medium">Loc</th>
+                      <th className="py-2.5 px-3 font-medium">Mag</th>
+                      <th className="py-2.5 px-3 font-medium text-right">Area</th>
+                      <th className="py-2.5 px-3 font-medium text-right">C / M / X</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 font-mono tabular-nums">
+                    {(data?.activeRegions ?? []).length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="py-8 text-center text-slate-400 font-sans">
+                          No numbered active solar regions reported today.
+                        </td>
+                      </tr>
+                    ) : (
+                      (data?.activeRegions ?? []).map((reg) => (
+                        <tr key={reg.region} className="hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors">
+                          <td className="py-2 px-3 text-slate-900 dark:text-slate-100 font-semibold whitespace-nowrap">
+                            AR {reg.region}
+                          </td>
+                          <td className="py-2 px-3 text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                            {reg.location}
+                          </td>
+                          <td
+                            className={`py-2 px-3 whitespace-nowrap ${
+                              /G|D/i.test(reg.magClass)
+                                ? 'text-[#FF7518] dark:text-[#FFC857] font-semibold'
+                                : 'text-slate-600 dark:text-slate-300'
+                            }`}
+                          >
+                            {reg.magClass}
+                          </td>
+                          <td className="py-2 px-3 text-right text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                            {reg.area}
+                          </td>
+                          <td className="py-2 px-3 text-right text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                            {reg.cFlares} / {reg.mFlares} / {reg.xFlares}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </>
       )}
     </section>
   );
