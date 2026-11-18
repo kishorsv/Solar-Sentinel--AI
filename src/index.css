@@ -7,18 +7,18 @@
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
-    --bg-canvas: #f8fafc;
+    --bg-canvas: #f5f7ff;
     --bg-surface: #ffffff;
-    --bg-elevated: #f1f5f9;
-    --border-hairline: #e2e8f0;
-    --text-primary: #0f172a;
+    --bg-elevated: #eef2ff;
+    --border-hairline: #dce3f2;
+    --text-primary: #050816;
     --text-secondary: #475569;
   }
 
   html.dark {
     --bg-canvas: #050816;
     --bg-surface: #0b1026;
-    --bg-elevated: #111836;
+    --bg-elevated: #03040a;
     --border-hairline: rgba(148, 163, 184, 0.16);
     --text-primary: #f5f7ff;
     --text-secondary: #94a3b8;
@@ -47,7 +47,7 @@
 }
 
 html.dark ::-webkit-scrollbar-track {
-  background: #050816;
+  background: #03040a;
 }
 
 html.dark ::-webkit-scrollbar-thumb {

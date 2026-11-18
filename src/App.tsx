@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { MotionConfig } from 'motion/react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Navbar } from './components/Navbar';
@@ -8,10 +9,36 @@ import { AccountAlertsDrawer } from './components/AccountAlertsDrawer';
 import { recordAlertNotification } from './lib/firestoreStore';
 import type { SolarTelemetryResponse } from './types/solar';
 
+const VALID_TABS: ReadonlySet<DashboardTab> = new Set<DashboardTab>([
+  'overview',
+  'live',
+  'predictions',
+  'events',
+  'analytics',
+  'risk',
+  'notifications',
+  'profile',
+  'settings',
+]);
+
+function parseHashRoute(): { viewMode: 'landing' | 'dashboard'; tab: DashboardTab } {
+  if (typeof window === 'undefined') return { viewMode: 'landing', tab: 'overview' };
+  const hash = window.location.hash;
+  if (hash.startsWith('#dashboard')) {
+    const seg = hash.replace(/^#dashboard\/?/, '') as DashboardTab;
+    return {
+      viewMode: 'dashboard',
+      tab: VALID_TABS.has(seg) ? seg : 'overview',
+    };
+  }
+  return { viewMode: 'landing', tab: 'overview' };
+}
+
 function SolarSentinelShell() {
   const { user, alerts, profile } = useAuth();
-  const [viewMode, setViewMode] = useState<'landing' | 'dashboard'>('landing');
-  const [dashboardTab, setDashboardTab] = useState<DashboardTab>('overview');
+  const initialRoute = parseHashRoute();
+  const [viewMode, setViewMode] = useState<'landing' | 'dashboard'>(initialRoute.viewMode);
+  const [dashboardTab, setDashboardTab] = useState<DashboardTab>(initialRoute.tab);
   const [isDarkTheme, setIsDarkTheme] = useState(true);
 
   const [telemetry, setTelemetry] = useState<SolarTelemetryResponse | null>(null);
@@ -31,6 +58,20 @@ function SolarSentinelShell() {
       root.classList.remove('dark');
     }
   }, [isDarkTheme]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = parseHashRoute();
+      if (window.location.hash.startsWith('#dashboard')) {
+        setViewMode('dashboard');
+        setDashboardTab(next.tab);
+      } else if (window.location.hash === '#landing' || window.location.hash === '') {
+        setViewMode('landing');
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   const fetchTelemetry = useCallback(async (forceRefresh = false) => {
     setError(null);
@@ -87,6 +128,18 @@ function SolarSentinelShell() {
   const handleLaunchDashboard = (tab: DashboardTab = 'overview') => {
     setDashboardTab(tab);
     setViewMode('dashboard');
+    window.location.hash = `#dashboard/${tab}`;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSelectDashboardTab = (tab: DashboardTab) => {
+    setDashboardTab(tab);
+    window.location.hash = `#dashboard/${tab}`;
+  };
+
+  const handleExitToLanding = () => {
+    setViewMode('landing');
+    window.location.hash = '#landing';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -95,7 +148,7 @@ function SolarSentinelShell() {
     : null;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#050816] text-slate-900 dark:text-[#F5F7FF]">
+    <div className="min-h-screen bg-[#F5F7FF] dark:bg-[#050816] text-[#050816] dark:text-[#F5F7FF]">
       {viewMode === 'landing' ? (
         <>
           <Navbar
@@ -107,16 +160,15 @@ function SolarSentinelShell() {
             data={telemetry}
             loading={loading}
             onLaunchDashboard={(tab) => handleLaunchDashboard(tab || 'overview')}
+            isDarkTheme={isDarkTheme}
+            onToggleTheme={() => setIsDarkTheme((prev) => !prev)}
           />
         </>
       ) : (
         <CommandCenterLayout
           activeTab={dashboardTab}
-          onSelectTab={setDashboardTab}
-          onExitToLanding={() => {
-            setViewMode('landing');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
+          onSelectTab={handleSelectDashboardTab}
+          onExitToLanding={handleExitToLanding}
           telemetry={telemetry}
           loading={loading}
           refreshing={refreshing}
@@ -141,9 +193,11 @@ function SolarSentinelShell() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <AuthProvider>
-        <SolarSentinelShell />
-      </AuthProvider>
+      <MotionConfig reducedMotion="user">
+        <AuthProvider>
+          <SolarSentinelShell />
+        </AuthProvider>
+      </MotionConfig>
     </ErrorBoundary>
   );
 }

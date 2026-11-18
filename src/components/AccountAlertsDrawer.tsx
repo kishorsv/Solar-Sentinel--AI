@@ -168,12 +168,12 @@ export function AccountAlertsDrawer({
       aria-modal="true"
       aria-label="Account and Risk Alerts"
     >
-      <div className="w-full max-w-xl bg-[#0B0F1A] border-l border-slate-800 h-full flex flex-col overflow-hidden">
+      <div className="w-full max-w-xl bg-white dark:bg-[#0B1026] border-l border-slate-200 dark:border-slate-800 h-full flex flex-col overflow-hidden text-[#050816] dark:text-[#F5F7FF]">
         {/* Drawer Header */}
-        <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between gap-4">
+        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <Shield className="w-5 h-5 text-amber-400" />
-            <h2 className="font-display text-lg font-semibold text-slate-100">
+            <Shield className="w-5 h-5 text-[#FF7518]" />
+            <h2 className="font-display text-lg font-semibold">
               Operator Account &amp; Alerts
             </h2>
           </div>
@@ -181,7 +181,7 @@ export function AccountAlertsDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close panel"
-            className="p-2 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 transition-colors cursor-pointer"
+            className="p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -194,19 +194,19 @@ export function AccountAlertsDrawer({
               Checking authentication session...
             </div>
           ) : !user ? (
-            <div className="bg-[#0F1623] border border-slate-800 rounded-xl p-6 space-y-5">
+            <div className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
               <div className="space-y-2">
-                <h3 className="font-display text-xl font-semibold text-slate-100">
+                <h3 className="font-display text-xl font-semibold">
                   Sign in to Solar Sentinel AI
                 </h3>
-                <p className="text-sm text-slate-400 leading-relaxed">
+                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                   Authenticate with your Google account to save custom M-class flare threshold
                   alerts, configure optional email notifications, and archive prediction snapshots.
                 </p>
               </div>
 
               {authError && (
-                <div className="p-3 rounded-lg bg-rose-950/40 border border-rose-800/70 text-xs text-rose-200">
+                <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800/70 text-xs text-rose-700 dark:text-rose-200">
                   {authError}
                 </div>
               )}
@@ -214,7 +214,7 @@ export function AccountAlertsDrawer({
               <button
                 type="button"
                 onClick={signInWithGoogle}
-                className="w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-lg bg-amber-500 text-slate-950 font-semibold text-sm hover:bg-amber-400 transition-colors cursor-pointer"
+                className="w-full flex items-center justify-center gap-2.5 px-4 py-3 rounded-lg bg-gradient-to-r from-[#FF7518] to-[#FFC857] text-[#03040A] font-semibold text-sm hover:brightness-105 transition-all cursor-pointer"
               >
                 <UserCheck className="w-4 h-4" />
                 Continue with Google
@@ -228,17 +228,17 @@ export function AccountAlertsDrawer({
           ) : (
             <>
               {/* Authenticated Operator Banner */}
-              <div className="bg-[#0F1623] border border-slate-800 rounded-lg p-4 flex items-center justify-between gap-4">
+              <div className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-4 flex items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-slate-100 truncate">
+                  <div className="text-sm font-semibold truncate">
                     {profile?.displayName || user.displayName || 'Operator'}
                   </div>
-                  <div className="text-xs font-mono text-slate-400 truncate">{user.email}</div>
+                  <div className="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">{user.email}</div>
                 </div>
                 <button
                   type="button"
                   onClick={signOutUser}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-medium text-slate-300 hover:text-slate-100 hover:border-slate-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:border-[#FF7518] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   Sign Out
@@ -246,7 +246,7 @@ export function AccountAlertsDrawer({
               </div>
 
               {/* Segmented Tabs */}
-              <div className="grid grid-cols-4 gap-1 p-1 bg-[#06080F] border border-slate-800 rounded-lg text-xs">
+              <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg text-xs">
                 {(
                   [
                     { id: 'alerts', label: `Alerts (${alerts.length})` },
@@ -281,10 +281,10 @@ export function AccountAlertsDrawer({
                 <div className="space-y-5">
                   <form
                     onSubmit={handleCreateRule}
-                    className="bg-[#0F1623] border border-slate-800 rounded-lg p-4 space-y-4"
+                    className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-4"
                   >
                     <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-semibold text-slate-100">
+                      <h3 className="text-sm font-semibold text-[#050816] dark:text-[#F5F7FF]">
                         Create Risk Threshold Alert
                       </h3>
                       <button
@@ -298,19 +298,19 @@ export function AccountAlertsDrawer({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="sm:col-span-2">
-                        <label className="block text-xs text-slate-400 mb-1">Alert Name</label>
+                        <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Alert Name</label>
                         <input
                           type="text"
                           value={ruleName}
                           onChange={(e) => setRuleName(e.target.value)}
                           placeholder="e.g., LEO Operations M-Flare Watch"
                           maxLength={80}
-                          className="w-full px-3 py-2 rounded-lg bg-[#06080F] border border-slate-800 text-xs text-slate-100 focus:outline-none focus:border-amber-400"
+                          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800 text-xs text-[#050816] dark:text-[#F5F7FF] focus:outline-none focus:border-amber-400"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs text-slate-400 mb-1">
+                        <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">
                           Min 24h Probability (%)
                         </label>
                         <input
@@ -319,12 +319,12 @@ export function AccountAlertsDrawer({
                           max={99}
                           value={ruleThreshold}
                           onChange={(e) => setRuleThreshold(Number(e.target.value))}
-                          className="w-full px-3 py-2 rounded-lg bg-[#06080F] border border-slate-800 text-xs font-mono text-slate-100 focus:outline-none focus:border-amber-400"
+                          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800 text-xs font-mono text-[#050816] dark:text-[#F5F7FF] focus:outline-none focus:border-amber-400"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs text-slate-400 mb-1">
+                        <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">
                           Target Flare Class
                         </label>
                         <select
@@ -332,7 +332,7 @@ export function AccountAlertsDrawer({
                           onChange={(e) =>
                             setRuleMinClass(e.target.value as 'C5' | 'M1' | 'M5' | 'X1')
                           }
-                          className="w-full px-3 py-2 rounded-lg bg-[#06080F] border border-slate-800 text-xs font-mono text-slate-100 focus:outline-none focus:border-amber-400"
+                          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800 text-xs font-mono text-[#050816] dark:text-[#F5F7FF] focus:outline-none focus:border-amber-400"
                         >
                           <option value="C5">C5.0+</option>
                           <option value="M1">M1.0+</option>
@@ -342,7 +342,7 @@ export function AccountAlertsDrawer({
                       </div>
                     </div>
 
-                    <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={ruleEmailNotify}
@@ -364,20 +364,20 @@ export function AccountAlertsDrawer({
 
                   <div className="space-y-2.5">
                     {alerts.length === 0 ? (
-                      <div className="text-xs text-slate-400 bg-[#0F1623] border border-slate-800 rounded-lg p-5 text-center">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-5 text-center">
                         No alert rules configured yet. Create your first threshold above.
                       </div>
                     ) : (
                       alerts.map((rule) => (
                         <div
                           key={rule.id}
-                          className="bg-[#0F1623] border border-slate-800 rounded-lg p-3.5 flex items-center justify-between gap-3"
+                          className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 flex items-center justify-between gap-3"
                         >
                           <div className="min-w-0 space-y-1">
-                            <div className="text-sm font-medium text-slate-100 truncate">
+                            <div className="text-sm font-medium text-[#050816] dark:text-[#F5F7FF] truncate">
                               {rule.name}
                             </div>
-                            <div className="text-xs font-mono text-slate-400">
+                            <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
                               Trigger: P(M+) &gt;= {rule.probabilityThreshold}% · Class {rule.minFlareClass}+ ·{' '}
                               {rule.emailNotify ? 'Email + Log' : 'Dashboard Log'}
                             </div>
@@ -389,7 +389,7 @@ export function AccountAlertsDrawer({
                               className={`px-2.5 py-1 rounded text-xs font-mono cursor-pointer ${
                                 rule.active
                                   ? 'bg-emerald-950/50 border border-emerald-700/60 text-emerald-300'
-                                  : 'bg-slate-900 border border-slate-700 text-slate-400'
+                                  : 'bg-slate-900 border border-slate-700 text-slate-500 dark:text-slate-400'
                               }`}
                             >
                               {rule.active ? 'Active' : 'Paused'}
@@ -398,7 +398,7 @@ export function AccountAlertsDrawer({
                               type="button"
                               aria-label={`Delete ${rule.name}`}
                               onClick={() => deleteUserAlertRule(user.uid, rule.id)}
-                              className="p-1.5 rounded text-slate-400 hover:text-rose-400 transition-colors cursor-pointer"
+                              className="p-1.5 rounded text-slate-500 dark:text-slate-400 hover:text-rose-400 transition-colors cursor-pointer"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -414,7 +414,7 @@ export function AccountAlertsDrawer({
               {activeTab === 'notifications' && (
                 <div className="space-y-3">
                   {notifications.length === 0 ? (
-                    <div className="text-xs text-slate-400 bg-[#0F1623] border border-slate-800 rounded-lg p-6 text-center space-y-3">
+                    <div className="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-6 text-center space-y-3">
                       <Bell className="w-5 h-5 text-slate-500 mx-auto" />
                       <p>No alerts have triggered yet.</p>
                       <button
@@ -429,17 +429,17 @@ export function AccountAlertsDrawer({
                     notifications.map((n) => (
                       <div
                         key={n.id}
-                        className="bg-[#0F1623] border border-slate-800 rounded-lg p-3.5 space-y-2"
+                        className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 space-y-2"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-slate-100">
+                          <span className="text-xs font-semibold text-[#050816] dark:text-[#F5F7FF]">
                             {n.alertName}
                           </span>
                           <span className="text-[11px] font-mono text-amber-300">
                             {n.riskLevel} · {n.probabilityPct.toFixed(1)}% · {n.channel}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-300 leading-relaxed">{n.message}</p>
+                        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{n.message}</p>
                         <div className="flex items-center justify-end gap-2">
                           {!n.acknowledged && (
                             <button
@@ -454,7 +454,7 @@ export function AccountAlertsDrawer({
                           <button
                             type="button"
                             onClick={() => deleteUserNotification(user.uid, n.id)}
-                            className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-rose-400 cursor-pointer"
+                            className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400 hover:text-rose-400 cursor-pointer"
                           >
                             <Trash2 className="w-3 h-3" />
                             Remove
@@ -470,7 +470,7 @@ export function AccountAlertsDrawer({
               {activeTab === 'snapshots' && (
                 <div className="space-y-3">
                   {savedReports.length === 0 ? (
-                    <div className="text-xs text-slate-400 bg-[#0F1623] border border-slate-800 rounded-lg p-6 text-center space-y-2">
+                    <div className="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-6 text-center space-y-2">
                       <Bookmark className="w-5 h-5 text-slate-500 mx-auto" />
                       <p>
                         No saved prediction snapshots yet. Use &ldquo;Save Snapshot&rdquo; in the
@@ -481,13 +481,13 @@ export function AccountAlertsDrawer({
                     savedReports.map((rep) => (
                       <div
                         key={rep.id}
-                        className="bg-[#0F1623] border border-slate-800 rounded-lg p-3.5 flex items-center justify-between gap-3"
+                        className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 flex items-center justify-between gap-3"
                       >
                         <div className="min-w-0 space-y-1">
-                          <div className="text-xs font-semibold text-slate-100 truncate">
+                          <div className="text-xs font-semibold text-[#050816] dark:text-[#F5F7FF] truncate">
                             {rep.title}
                           </div>
-                          <div className="text-[11px] font-mono text-slate-400 tabular-nums">
+                          <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                             P(M+): {rep.predictedProbabilityPct.toFixed(1)}% · Brier:{' '}
                             {rep.brierScore.toFixed(3)} · TSS: {rep.tss.toFixed(3)} · Flux:{' '}
                             {rep.currentFluxWm2.toExponential(1)}
@@ -497,7 +497,7 @@ export function AccountAlertsDrawer({
                           type="button"
                           aria-label={`Delete ${rep.title}`}
                           onClick={() => deleteSavedSnapshot(user.uid, rep.id)}
-                          className="p-1.5 text-slate-400 hover:text-rose-400 cursor-pointer"
+                          className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-rose-400 cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -511,13 +511,13 @@ export function AccountAlertsDrawer({
               {activeTab === 'profile' && (
                 <form
                   onSubmit={handleSaveProfile}
-                  className="bg-[#0F1623] border border-slate-800 rounded-lg p-4 space-y-4"
+                  className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-4"
                 >
                   <div className="space-y-1">
-                    <h3 className="text-sm font-semibold text-slate-100">
+                    <h3 className="text-sm font-semibold text-[#050816] dark:text-[#F5F7FF]">
                       Profile &amp; Notification Preferences
                     </h3>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Configure optional email alert preferences and global risk threshold.
                     </p>
                   </div>
@@ -530,30 +530,30 @@ export function AccountAlertsDrawer({
 
                   <div className="space-y-3">
                     <div>
-                      <label className="block text-xs text-slate-400 mb-1">Display Name</label>
+                      <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Display Name</label>
                       <input
                         type="text"
                         required
                         maxLength={80}
                         value={displayName}
                         onChange={(e) => setDisplayName(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg bg-[#06080F] border border-slate-800 text-xs text-slate-100 focus:outline-none focus:border-amber-400"
+                        className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800 text-xs text-[#050816] dark:text-[#F5F7FF] focus:outline-none focus:border-amber-400"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs text-slate-400 mb-1">Organization</label>
+                      <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Organization</label>
                       <input
                         type="text"
                         maxLength={120}
                         value={organization}
                         onChange={(e) => setOrganization(e.target.value)}
-                        className="w-full px-3 py-2 rounded-lg bg-[#06080F] border border-slate-800 text-xs text-slate-100 focus:outline-none focus:border-amber-400"
+                        className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800 text-xs text-[#050816] dark:text-[#F5F7FF] focus:outline-none focus:border-amber-400"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs text-slate-400 mb-1">
+                      <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">
                         Notification Email Address
                       </label>
                       <div className="relative">
@@ -563,13 +563,13 @@ export function AccountAlertsDrawer({
                           maxLength={160}
                           value={notificationEmail}
                           onChange={(e) => setNotificationEmail(e.target.value)}
-                          className="w-full pl-8 pr-3 py-2 rounded-lg bg-[#06080F] border border-slate-800 text-xs text-slate-100 focus:outline-none focus:border-amber-400"
+                          className="w-full pl-8 pr-3 py-2 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800 text-xs text-[#050816] dark:text-[#F5F7FF] focus:outline-none focus:border-amber-400"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-xs text-slate-400 mb-1">
+                      <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">
                         Global Alert Threshold ({alertThresholdPct}%)
                       </label>
                       <input
@@ -582,7 +582,7 @@ export function AccountAlertsDrawer({
                       />
                     </div>
 
-                    <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer pt-1">
+                    <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer pt-1">
                       <input
                         type="checkbox"
                         checked={emailNotificationsEnabled}
