@@ -13,6 +13,18 @@ export interface GbdtTree {
   nodes: GbdtNode[];
 }
 
+export interface TrainedLogRegModel {
+  modelVersion: string;
+  algorithm: string;
+  featureMeans: number[];
+  featureStds: number[];
+  weights: number[];
+  bias: number;
+  plattA: number;
+  plattB: number;
+  decisionThreshold: number;
+}
+
 export interface TrainedGbdtArtifact {
   modelVersion: string;
   algorithm: string;
@@ -26,11 +38,13 @@ export interface TrainedGbdtArtifact {
   decisionThreshold: number;
   featureGainImportance: Array<{ feature: string; importance: number }>;
   persistenceRateByTier: Record<'M_PLUS' | 'C5_PLUS' | 'C_LOW' | 'QUIET', number>;
+  logisticRegression?: TrainedLogRegModel;
 }
 
 export interface ExtendedModelMetrics extends ModelMetrics {
   prAuc: number;
   falseAlarmRate: number;
+  ece: number;
 }
 
 function sigmoid(z: number): number {
@@ -70,6 +84,21 @@ export function predictGbdtRawLogit(
 export function predictCalibratedProbability(artifact: TrainedGbdtArtifact, x: number[]): number {
   const raw = predictGbdtRawLogit(artifact, x);
   return sigmoid(artifact.plattA * raw + artifact.plattB);
+}
+
+export function predictLogRegRawLogit(model: TrainedLogRegModel, x: number[]): number {
+  let z = model.bias;
+  for (let f = 0; f < model.weights.length; f++) {
+    const std = model.featureStds[f] > 1e-9 ? model.featureStds[f] : 1;
+    const norm = (x[f] - model.featureMeans[f]) / std;
+    z += model.weights[f] * norm;
+  }
+  return z;
+}
+
+export function predictLogRegProbability(model: TrainedLogRegModel, x: number[]): number {
+  const raw = predictLogRegRawLogit(model, x);
+  return sigmoid(model.plattA * raw + model.plattB);
 }
 
 function buildQuantileCandidates(X: number[][], indices: number[], featureIndex: number, bins = 24): number[] {
@@ -299,6 +328,27 @@ export function computeExtendedMetrics(
     prAuc = prSum;
   }
 
+  // Expected Calibration Error (ECE) across 10 equal-width probability bins
+  const numEceBins = 10;
+  const binCounts = new Array<number>(numEceBins).fill(0);
+  const binProbSum = new Array<number>(numEceBins).fill(0);
+  const binObsSum = new Array<number>(numEceBins).fill(0);
+  for (let i = 0; i < n; i++) {
+    const p = Math.min(0.999999, Math.max(0, probs[i]));
+    const idx = Math.min(numEceBins - 1, Math.floor(p * numEceBins));
+    binCounts[idx]++;
+    binProbSum[idx] += p;
+    binObsSum[idx] += yTrue[i];
+  }
+  let ece = 0;
+  for (let b = 0; b < numEceBins; b++) {
+    if (binCounts[b] > 0) {
+      const avgP = binProbSum[b] / binCounts[b];
+      const avgY = binObsSum[b] / binCounts[b];
+      ece += (binCounts[b] / Math.max(1, n)) * Math.abs(avgP - avgY);
+    }
+  }
+
   const cm: ConfusionMatrix = { tp, fp, tn, fn };
   return {
     brierScore: Number(brier.toFixed(4)),
@@ -306,6 +356,7 @@ export function computeExtendedMetrics(
       baselineBrier !== undefined && baselineBrier > 0
         ? Number((1 - brier / baselineBrier).toFixed(4))
         : undefined,
+    ece: Number(ece.toFixed(4)),
     tss: Number(tss.toFixed(4)),
     rocAuc: Number(rocAuc.toFixed(4)),
     prAuc: Number(prAuc.toFixed(4)),
@@ -321,7 +372,8 @@ export function computeExtendedMetrics(
 export function buildCalibrationBins(
   yTrue: number[],
   aiProbs: number[],
-  persProbs: number[]
+  persProbs: number[],
+  logRegProbs?: number[]
 ): CalibrationBin[] {
   const ranges = [
     { label: '0–15%', min: 0, max: 0.15, mid: 0.075 },
@@ -336,12 +388,14 @@ export function buildCalibrationBins(
     let sumAi = 0;
     let sumObs = 0;
     let sumPers = 0;
+    let sumLogReg = 0;
     for (let i = 0; i < aiProbs.length; i++) {
       if (aiProbs[i] >= r.min && aiProbs[i] < r.max) {
         count++;
         sumAi += aiProbs[i];
         sumObs += yTrue[i];
         sumPers += persProbs[i];
+        if (logRegProbs) sumLogReg += logRegProbs[i];
       }
     }
     return {
@@ -351,8 +405,134 @@ export function buildCalibrationBins(
       meanPredicted: count > 0 ? Number((sumAi / count).toFixed(4)) : r.mid,
       observedFrequency: count > 0 ? Number((sumObs / count).toFixed(4)) : 0,
       persistenceMeanPredicted: count > 0 ? Number((sumPers / count).toFixed(4)) : 0,
+      ...(logRegProbs
+        ? { logRegMeanPredicted: count > 0 ? Number((sumLogReg / count).toFixed(4)) : r.mid }
+        : {}),
     };
   });
+}
+
+/**
+ * Trains an L2-regularized Class-Balanced Logistic Regression model strictly on Train,
+ * then calibrates probabilities (Platt scaling) and tunes the TSS decision threshold
+ * strictly on the chronological Validation split.
+ */
+export function trainBalancedLogisticRegression(params: {
+  XTrain: number[][];
+  yTrain: number[];
+  XVal: number[][];
+  yVal: number[];
+}): {
+  model: TrainedLogRegModel;
+  validationMetrics: ExtendedModelMetrics;
+} {
+  const { XTrain, yTrain, XVal, yVal } = params;
+  const nTrain = XTrain.length;
+  const featureCount = XTrain[0]?.length ?? 0;
+
+  // Train-only feature standardization (no validation/test leakage)
+  const featureMeans = new Array<number>(featureCount).fill(0);
+  const featureStds = new Array<number>(featureCount).fill(1);
+
+  for (let f = 0; f < featureCount; f++) {
+    let sum = 0;
+    for (let i = 0; i < nTrain; i++) sum += XTrain[i][f];
+    featureMeans[f] = sum / Math.max(1, nTrain);
+    let sq = 0;
+    for (let i = 0; i < nTrain; i++) {
+      const diff = XTrain[i][f] - featureMeans[f];
+      sq += diff * diff;
+    }
+    featureStds[f] = Math.max(1e-6, Math.sqrt(sq / Math.max(1, nTrain)));
+  }
+
+  const XTrainNorm = XTrain.map((row) =>
+    row.map((val, f) => (val - featureMeans[f]) / featureStds[f])
+  );
+
+  // Class-balanced weights matching sklearn class_weight="balanced"
+  const posCount = Math.max(1, yTrain.filter((y) => y === 1).length);
+  const negCount = Math.max(1, nTrain - posCount);
+  const wPos = nTrain / (2 * posCount);
+  const wNeg = nTrain / (2 * negCount);
+
+  const l2Grid = [0.02, 0.1, 0.4];
+  let bestModel: TrainedLogRegModel | null = null;
+  let bestValBrier = Infinity;
+  let bestValMetrics: ExtendedModelMetrics | null = null;
+
+  for (const l2Lambda of l2Grid) {
+    const weights = new Array<number>(featureCount).fill(0);
+    let bias = 0;
+    const lr = 0.08;
+    const epochs = 320;
+
+    for (let ep = 0; ep < epochs; ep++) {
+      const gradW = new Array<number>(featureCount).fill(0);
+      let gradB = 0;
+
+      for (let i = 0; i < nTrain; i++) {
+        let z = bias;
+        const row = XTrainNorm[i];
+        for (let f = 0; f < featureCount; f++) z += weights[f] * row[f];
+        const p = sigmoid(z);
+        const w = yTrain[i] === 1 ? wPos : wNeg;
+        const err = w * (p - yTrain[i]);
+        gradB += err;
+        for (let f = 0; f < featureCount; f++) {
+          gradW[f] += err * row[f];
+        }
+      }
+
+      bias -= lr * (gradB / nTrain);
+      for (let f = 0; f < featureCount; f++) {
+        weights[f] -= lr * (gradW[f] / nTrain + l2Lambda * weights[f]);
+      }
+    }
+
+    const candidateBase: TrainedLogRegModel = {
+      modelVersion: 'solar-sentinel-logreg-v2.0',
+      algorithm: `Class-Balanced Logistic Regression (L2 λ=${l2Lambda}) + Platt Calibration`,
+      featureMeans,
+      featureStds,
+      weights: weights.map((w) => Number(w.toFixed(6))),
+      bias: Number(bias.toFixed(6)),
+      plattA: 1,
+      plattB: 0,
+      decisionThreshold: 0.35,
+    };
+
+    const valRawLogits = XVal.map((x) => predictLogRegRawLogit(candidateBase, x));
+    const { a: plattA, b: plattB } = fitPlattCalibration(valRawLogits, yVal);
+    const valCalProbs = valRawLogits.map((z) => sigmoid(plattA * z + plattB));
+
+    let bestThreshold = 0.35;
+    let bestValTss = -1;
+    for (let th = 0.15; th <= 0.7; th += 0.025) {
+      const m = computeExtendedMetrics(yVal, valCalProbs, th);
+      if (m.tss > bestValTss) {
+        bestValTss = m.tss;
+        bestThreshold = th;
+      }
+    }
+
+    const valMetrics = computeExtendedMetrics(yVal, valCalProbs, bestThreshold);
+    if (valMetrics.brierScore < bestValBrier) {
+      bestValBrier = valMetrics.brierScore;
+      bestValMetrics = valMetrics;
+      bestModel = {
+        ...candidateBase,
+        plattA: Number(plattA.toFixed(6)),
+        plattB: Number(plattB.toFixed(6)),
+        decisionThreshold: Number(bestThreshold.toFixed(3)),
+      };
+    }
+  }
+
+  return {
+    model: bestModel!,
+    validationMetrics: bestValMetrics!,
+  };
 }
 
 export function trainSolarGbdt(params: {

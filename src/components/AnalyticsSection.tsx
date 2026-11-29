@@ -67,6 +67,8 @@ export function AnalyticsSection({
     if (n === 0 || !evaluation) return null;
     const threshold = evaluation.aiMetrics.threshold;
     let brierAi = 0;
+    let brierLogReg = 0;
+    let hasLogReg = false;
     let brierPers = 0;
     let positives = 0;
     let tp = 0;
@@ -77,6 +79,10 @@ export function AnalyticsSection({
       const y = pt.actualMPlusNext24h;
       positives += y;
       brierAi += Math.pow(pt.aiProbability - y, 2);
+      if (typeof pt.logRegProbability === 'number') {
+        brierLogReg += Math.pow(pt.logRegProbability - y, 2);
+        hasLogReg = true;
+      }
       brierPers += Math.pow(pt.persistenceProbability - y, 2);
       const predPos = pt.aiProbability >= threshold;
       if (predPos && y === 1) tp++;
@@ -90,6 +96,7 @@ export function AnalyticsSection({
       count: n,
       positiveRate: positives / n,
       brierAi: brierAi / n,
+      brierLogReg: hasLogReg ? brierLogReg / n : null,
       brierPers: brierPers / n,
       tss: tpr - fpr,
       tp,
@@ -102,11 +109,16 @@ export function AnalyticsSection({
   if (!data || !evaluation || !prediction || !currentFlux) return null;
 
   const aiM = evaluation.aiMetrics;
+  const logRegM = evaluation.logRegMetrics;
   const persM = evaluation.persistenceMetrics;
 
   const calibrationChartData = evaluation.calibrationBins.map((bin) => ({
     ...bin,
     predictedPct: Number((bin.meanPredicted * 100).toFixed(1)),
+    logRegPct:
+      bin.logRegMeanPredicted !== undefined
+        ? Number((bin.logRegMeanPredicted * 100).toFixed(1))
+        : undefined,
     observedPct: Number((bin.observedFrequency * 100).toFixed(1)),
     idealPct: Number((bin.binMidpoint * 100).toFixed(1)),
   }));
@@ -114,6 +126,10 @@ export function AnalyticsSection({
   const backtestChartData = filteredBacktest.map((pt) => ({
     label: `${pt.timestamp.slice(5, 10)} ${pt.timestamp.slice(11, 16)}`,
     aiPct: Number((pt.aiProbability * 100).toFixed(1)),
+    logRegPct:
+      pt.logRegProbability !== undefined
+        ? Number((pt.logRegProbability * 100).toFixed(1))
+        : undefined,
     persPct: Number((pt.persistenceProbability * 100).toFixed(1)),
     actualEventPct: pt.actualMPlusNext24h === 1 ? 96 : null,
     actualMPlusNext24h: pt.actualMPlusNext24h,
@@ -329,22 +345,25 @@ export function AnalyticsSection({
           <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-x-5 gap-y-1 text-xs font-mono text-slate-600 dark:text-slate-300">
             <span>Filtered Windows: <strong>{filteredStats.count}</strong></span>
             <span>M+ Positive Rate: <strong>{(filteredStats.positiveRate * 100).toFixed(1)}%</strong></span>
-            <span>Subset Brier AI: <strong className="text-[#FF7518]">{filteredStats.brierAi.toFixed(4)}</strong></span>
+            <span>Subset GBDT Brier: <strong className="text-[#FF7518]">{filteredStats.brierAi.toFixed(4)}</strong></span>
+            {filteredStats.brierLogReg !== null && (
+              <span>Subset LogReg Brier: <strong className="text-violet-500 dark:text-violet-400">{filteredStats.brierLogReg.toFixed(4)}</strong></span>
+            )}
             <span>Subset Persistence: <strong>{filteredStats.brierPers.toFixed(4)}</strong></span>
             <span>Subset TSS: <strong className="text-[#37BFFF]">{filteredStats.tss.toFixed(3)}</strong></span>
           </div>
         )}
       </div>
 
-      {/* Verification Comparison Table + Calibration Curve */}
+      {/* 3-Model Verification Comparison Table + Calibration Curve */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
           <div>
             <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#F5F7FF]">
-              AI Model vs Persistence Baseline (Untouched Holdout Test Split)
+              3-Model Scientific Benchmark (Untouched Holdout Test Split)
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Full test sample size: {evaluation.testSamples.toLocaleString()} windows · Positive M/X event rate:{' '}
+              Identical test window: {evaluation.testSamples.toLocaleString()} hourly samples · M/X event rate:{' '}
               {(evaluation.testPositiveRate * 100).toFixed(1)}%
             </p>
           </div>
@@ -354,9 +373,13 @@ export function AnalyticsSection({
               <thead className="bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono">
                 <tr>
                   <th className="py-2.5 px-3 font-medium">Verification Metric</th>
-                  <th className="py-2.5 px-3 font-medium text-right">Solar Sentinel AI</th>
-                  <th className="py-2.5 px-3 font-medium text-right">Persistence Baseline</th>
-                  <th className="py-2.5 px-3 font-medium text-right">Delta</th>
+                  <th className="py-2.5 px-3 font-medium text-right text-[#FF7518] dark:text-[#FFC857]">
+                    GBDT
+                  </th>
+                  <th className="py-2.5 px-3 font-medium text-right text-violet-600 dark:text-violet-400">
+                    Balanced LogReg
+                  </th>
+                  <th className="py-2.5 px-3 font-medium text-right">Persistence</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 font-mono tabular-nums">
@@ -367,13 +390,43 @@ export function AnalyticsSection({
                   <td className="py-2.5 px-3 text-right text-[#FF7518] dark:text-[#FFC857] font-semibold">
                     {aiM.brierScore.toFixed(4)}
                   </td>
+                  <td className="py-2.5 px-3 text-right text-violet-600 dark:text-violet-400 font-semibold">
+                    {logRegM ? logRegM.brierScore.toFixed(4) : '—'}
+                  </td>
                   <td className="py-2.5 px-3 text-right text-slate-600 dark:text-slate-300">
                     {persM.brierScore.toFixed(4)}
                   </td>
-                  <td className="py-2.5 px-3 text-right text-emerald-600 dark:text-emerald-400">
+                </tr>
+                <tr>
+                  <td className="py-2.5 px-3 font-sans text-slate-800 dark:text-slate-200">
+                    Brier Skill Score (vs Persistence)
+                  </td>
+                  <td className="py-2.5 px-3 text-right text-emerald-600 dark:text-emerald-400 font-semibold">
                     {aiM.brierSkillScore !== undefined
-                      ? `${aiM.brierSkillScore >= 0 ? '+' : ''}${(aiM.brierSkillScore * 100).toFixed(1)}% BSS`
+                      ? `${aiM.brierSkillScore >= 0 ? '+' : ''}${(aiM.brierSkillScore * 100).toFixed(1)}%`
                       : '—'}
+                  </td>
+                  <td className="py-2.5 px-3 text-right text-emerald-600 dark:text-emerald-400 font-semibold">
+                    {logRegM?.brierSkillScore !== undefined
+                      ? `${logRegM.brierSkillScore >= 0 ? '+' : ''}${(logRegM.brierSkillScore * 100).toFixed(1)}%`
+                      : '—'}
+                  </td>
+                  <td className="py-2.5 px-3 text-right text-slate-500 dark:text-slate-400">
+                    0.0% (Ref)
+                  </td>
+                </tr>
+                <tr>
+                  <td className="py-2.5 px-3 font-sans text-slate-800 dark:text-slate-200">
+                    Expected Calibration Error (ECE ↓)
+                  </td>
+                  <td className="py-2.5 px-3 text-right text-slate-900 dark:text-slate-100">
+                    {aiM.ece !== undefined ? aiM.ece.toFixed(4) : '—'}
+                  </td>
+                  <td className="py-2.5 px-3 text-right text-violet-600 dark:text-violet-400">
+                    {logRegM?.ece !== undefined ? logRegM.ece.toFixed(4) : '—'}
+                  </td>
+                  <td className="py-2.5 px-3 text-right text-slate-600 dark:text-slate-300">
+                    {persM.ece !== undefined ? persM.ece.toFixed(4) : '—'}
                   </td>
                 </tr>
                 <tr>
@@ -383,12 +436,11 @@ export function AnalyticsSection({
                   <td className="py-2.5 px-3 text-right text-[#FF7518] dark:text-[#FFC857] font-semibold">
                     {aiM.tss.toFixed(3)}
                   </td>
+                  <td className="py-2.5 px-3 text-right text-violet-600 dark:text-violet-400 font-semibold">
+                    {logRegM ? logRegM.tss.toFixed(3) : '—'}
+                  </td>
                   <td className="py-2.5 px-3 text-right text-slate-600 dark:text-slate-300">
                     {persM.tss.toFixed(3)}
-                  </td>
-                  <td className="py-2.5 px-3 text-right text-emerald-600 dark:text-emerald-400">
-                    {aiM.tss - persM.tss >= 0 ? '+' : ''}
-                    {(aiM.tss - persM.tss).toFixed(3)}
                   </td>
                 </tr>
                 <tr>
@@ -398,28 +450,38 @@ export function AnalyticsSection({
                   <td className="py-2.5 px-3 text-right text-slate-900 dark:text-slate-100">
                     {aiM.rocAuc.toFixed(3)} / {aiM.prAuc !== undefined ? aiM.prAuc.toFixed(3) : '—'}
                   </td>
+                  <td className="py-2.5 px-3 text-right text-slate-900 dark:text-slate-100">
+                    {logRegM
+                      ? `${logRegM.rocAuc.toFixed(3)} / ${logRegM.prAuc !== undefined ? logRegM.prAuc.toFixed(3) : '—'}`
+                      : '—'}
+                  </td>
                   <td className="py-2.5 px-3 text-right text-slate-600 dark:text-slate-300">
                     {persM.rocAuc.toFixed(3)} / {persM.prAuc !== undefined ? persM.prAuc.toFixed(3) : '—'}
-                  </td>
-                  <td className="py-2.5 px-3 text-right text-sky-600 dark:text-[#37BFFF]">
-                    {aiM.rocAuc - persM.rocAuc >= 0 ? '+' : ''}
-                    {(aiM.rocAuc - persM.rocAuc).toFixed(3)} ROC
                   </td>
                 </tr>
                 <tr>
                   <td className="py-2.5 px-3 font-sans text-slate-800 dark:text-slate-200">
-                    Precision / Recall / False Alarm Rate
+                    Precision / Recall / FAR (τ)
                   </td>
                   <td className="py-2.5 px-3 text-right text-slate-900 dark:text-slate-100">
                     {(aiM.precision * 100).toFixed(0)}% / {(aiM.recall * 100).toFixed(0)}% /{' '}
-                    {aiM.falseAlarmRate !== undefined ? `${(aiM.falseAlarmRate * 100).toFixed(1)}%` : '—'}
+                    {aiM.falseAlarmRate !== undefined ? `${(aiM.falseAlarmRate * 100).toFixed(0)}%` : '—'}
+                    <span className="text-slate-400 ml-1">({(aiM.threshold * 100).toFixed(0)}%)</span>
+                  </td>
+                  <td className="py-2.5 px-3 text-right text-slate-900 dark:text-slate-100">
+                    {logRegM ? (
+                      <>
+                        {(logRegM.precision * 100).toFixed(0)}% / {(logRegM.recall * 100).toFixed(0)}% /{' '}
+                        {logRegM.falseAlarmRate !== undefined ? `${(logRegM.falseAlarmRate * 100).toFixed(0)}%` : '—'}
+                        <span className="text-slate-400 ml-1">({(logRegM.threshold * 100).toFixed(0)}%)</span>
+                      </>
+                    ) : (
+                      '—'
+                    )}
                   </td>
                   <td className="py-2.5 px-3 text-right text-slate-600 dark:text-slate-300">
                     {(persM.precision * 100).toFixed(0)}% / {(persM.recall * 100).toFixed(0)}% /{' '}
-                    {persM.falseAlarmRate !== undefined ? `${(persM.falseAlarmRate * 100).toFixed(1)}%` : '—'}
-                  </td>
-                  <td className="py-2.5 px-3 text-right text-slate-500 dark:text-slate-400">
-                    τ = {(aiM.threshold * 100).toFixed(0)}%
+                    {persM.falseAlarmRate !== undefined ? `${(persM.falseAlarmRate * 100).toFixed(0)}%` : '—'}
                   </td>
                 </tr>
               </tbody>
@@ -449,10 +511,10 @@ export function AnalyticsSection({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-4 pt-1 text-xs font-mono">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs font-mono">
             <div className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-1">
               <div className="text-[#FF7518] dark:text-[#FFC857] font-sans font-semibold">
-                AI Holdout Matrix
+                GBDT Holdout Matrix
               </div>
               <div className="text-slate-700 dark:text-slate-300 tabular-nums">
                 TP: {aiM.confusionMatrix.tp} · FP: {aiM.confusionMatrix.fp}
@@ -460,6 +522,23 @@ export function AnalyticsSection({
               <div className="text-slate-500 dark:text-slate-400 tabular-nums">
                 FN: {aiM.confusionMatrix.fn} · TN: {aiM.confusionMatrix.tn}
               </div>
+            </div>
+            <div className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-1">
+              <div className="text-violet-600 dark:text-violet-400 font-sans font-semibold">
+                Balanced LogReg Matrix
+              </div>
+              {logRegM ? (
+                <>
+                  <div className="text-slate-700 dark:text-slate-300 tabular-nums">
+                    TP: {logRegM.confusionMatrix.tp} · FP: {logRegM.confusionMatrix.fp}
+                  </div>
+                  <div className="text-slate-500 dark:text-slate-400 tabular-nums">
+                    FN: {logRegM.confusionMatrix.fn} · TN: {logRegM.confusionMatrix.tn}
+                  </div>
+                </>
+              ) : (
+                <div className="text-slate-400 font-sans">Unavailable</div>
+              )}
             </div>
             <div className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-1">
               <div className="text-slate-800 dark:text-slate-300 font-sans font-semibold">
@@ -481,11 +560,11 @@ export function AnalyticsSection({
               Probability Calibration Curve
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Observed M+ frequency vs Platt-calibrated AI probability bins (ideal = diagonal)
+              Observed M+ frequency vs Platt-calibrated GBDT &amp; Balanced LogReg bins (ideal = diagonal)
             </p>
           </div>
 
-          <div className="h-[260px] w-full">
+          <div className="h-[290px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={calibrationChartData} margin={{ top: 10, right: 16, left: 0, bottom: 5 }}>
                 <CartesianGrid stroke="#334155" strokeOpacity={0.25} strokeDasharray="3 3" />
@@ -504,7 +583,10 @@ export function AnalyticsSection({
                     return (
                       <div className="bg-[#03040A] border border-slate-700 rounded-lg p-2.5 text-xs font-mono space-y-1 text-slate-100">
                         <div className="text-slate-200">Bin {b.binLabel} (n={b.count})</div>
-                        <div className="text-[#FFC857]">Mean Predicted: {b.predictedPct}%</div>
+                        <div className="text-[#FFC857]">GBDT Predicted: {b.predictedPct}%</div>
+                        {b.logRegPct !== undefined && (
+                          <div className="text-violet-400">LogReg Predicted: {b.logRegPct}%</div>
+                        )}
                         <div className="text-[#37BFFF]">Observed M+ Freq: {b.observedPct}%</div>
                       </div>
                     );
@@ -514,7 +596,7 @@ export function AnalyticsSection({
                 <Line
                   type="monotone"
                   dataKey="idealPct"
-                  name="Ideal Calibration"
+                  name="Ideal Diagonal"
                   stroke="#64748B"
                   strokeDasharray="5 5"
                   dot={false}
@@ -532,15 +614,31 @@ export function AnalyticsSection({
                 <Line
                   type="monotone"
                   dataKey="predictedPct"
-                  name="AI Predicted (%)"
+                  name="GBDT (%)"
                   stroke="#FF7518"
                   strokeWidth={2}
                   dot={{ r: 4, fill: '#FF7518' }}
                   isAnimationActive={false}
                 />
+                {logRegM && (
+                  <Line
+                    type="monotone"
+                    dataKey="logRegPct"
+                    name="Balanced LogReg (%)"
+                    stroke="#A78BFA"
+                    strokeWidth={2}
+                    dot={{ r: 3.5, fill: '#A78BFA' }}
+                    isAnimationActive={false}
+                  />
+                )}
               </LineChart>
             </ResponsiveContainer>
           </div>
+          {evaluation.logRegAlgorithm && (
+            <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 border-t border-slate-200 dark:border-slate-800 pt-3">
+              Linear Comparator: {evaluation.logRegAlgorithm}
+            </div>
+          )}
         </div>
       </div>
 
@@ -551,7 +649,7 @@ export function AnalyticsSection({
             Actual vs Predicted Holdout Timeline ({backtestChartData.length} Filtered Windows)
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            AI 24h probability vs persistence baseline; crimson markers indicate windows where an M+ flare occurred within 24h
+            GBDT and Balanced Logistic Regression 24h probabilities vs persistence baseline; crimson markers indicate windows where an M+ flare occurred within 24h
           </p>
         </div>
 
@@ -579,7 +677,10 @@ export function AnalyticsSection({
                     return (
                       <div className="bg-[#03040A] border border-slate-700 rounded-lg p-3 text-xs font-mono space-y-1 text-slate-100">
                         <div className="text-slate-200">{pt.label} UTC</div>
-                        <div className="text-[#FFC857]">AI Probability: {pt.aiPct}%</div>
+                        <div className="text-[#FFC857]">GBDT Probability: {pt.aiPct}%</div>
+                        {pt.logRegPct !== undefined && (
+                          <div className="text-violet-400">Balanced LogReg: {pt.logRegPct}%</div>
+                        )}
                         <div className="text-[#37BFFF]">Persistence: {pt.persPct}%</div>
                         <div className={pt.actualMPlusNext24h ? 'text-rose-400 font-semibold' : 'text-slate-400'}>
                           Actual M+ in next 24h: {pt.actualMPlusNext24h ? 'YES' : 'No'}
@@ -593,12 +694,23 @@ export function AnalyticsSection({
                 <Line
                   type="monotone"
                   dataKey="aiPct"
-                  name="Solar Sentinel AI (%)"
+                  name="Solar Sentinel GBDT (%)"
                   stroke="#FF7518"
                   strokeWidth={2}
                   dot={false}
                   isAnimationActive={false}
                 />
+                {logRegM && (
+                  <Line
+                    type="monotone"
+                    dataKey="logRegPct"
+                    name="Balanced LogReg (%)"
+                    stroke="#A78BFA"
+                    strokeWidth={1.75}
+                    dot={false}
+                    isAnimationActive={false}
+                  />
+                )}
                 <Line
                   type="stepAfter"
                   dataKey="persPct"
@@ -660,17 +772,18 @@ export function AnalyticsSection({
               <thead className="bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                 <tr>
                   <th className="py-2.5 px-3">Window UTC</th>
-                  <th className="py-2.5 px-3 text-right">AI Prob</th>
+                  <th className="py-2.5 px-3 text-right">GBDT Prob</th>
+                  <th className="py-2.5 px-3 text-right">LogReg Prob</th>
                   <th className="py-2.5 px-3 text-right">Persistence</th>
                   <th className="py-2.5 px-3 text-right">Past 24h C / M</th>
                   <th className="py-2.5 px-3 text-right">Actual M+ (24h)</th>
-                  <th className="py-2.5 px-3 text-right">Brier Error</th>
+                  <th className="py-2.5 px-3 text-right">GBDT Brier</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60">
                 {pagedRows.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-6 text-center text-slate-400 font-sans">
+                    <td colSpan={7} className="py-6 text-center text-slate-400 font-sans">
                       No prediction windows match the selected filter criteria.
                     </td>
                   </tr>
@@ -682,6 +795,11 @@ export function AnalyticsSection({
                         <td className="py-2 px-3">{pt.timestamp.slice(0, 16).replace('T', ' ')}</td>
                         <td className="py-2 px-3 text-right text-[#FF7518] dark:text-[#FFC857] font-semibold">
                           {(pt.aiProbability * 100).toFixed(1)}%
+                        </td>
+                        <td className="py-2 px-3 text-right text-violet-600 dark:text-violet-400">
+                          {pt.logRegProbability !== undefined
+                            ? `${(pt.logRegProbability * 100).toFixed(1)}%`
+                            : '—'}
                         </td>
                         <td className="py-2 px-3 text-right text-[#37BFFF]">
                           {(pt.persistenceProbability * 100).toFixed(1)}%
@@ -709,7 +827,8 @@ export function AnalyticsSection({
                 <tr>
                   <th className="py-2.5 px-3">Generated UTC</th>
                   <th className="py-2.5 px-3">Model</th>
-                  <th className="py-2.5 px-3 text-right">P(M+ 24h)</th>
+                  <th className="py-2.5 px-3 text-right">GBDT 24h</th>
+                  <th className="py-2.5 px-3 text-right">LogReg 24h</th>
                   <th className="py-2.5 px-3 text-right">Baseline</th>
                   <th className="py-2.5 px-3">Risk</th>
                   <th className="py-2.5 px-3">Input Quality</th>
@@ -724,6 +843,11 @@ export function AnalyticsSection({
                     <td className="py-2 px-3 text-slate-400">{row.modelVersion}</td>
                     <td className="py-2 px-3 text-right text-[#FFC857] font-semibold">
                       {(row.probabilityMPlus24h * 100).toFixed(1)}%
+                    </td>
+                    <td className="py-2 px-3 text-right text-violet-600 dark:text-violet-400">
+                      {row.logRegProbability24h !== undefined
+                        ? `${(row.logRegProbability24h * 100).toFixed(1)}%`
+                        : '—'}
                     </td>
                     <td className="py-2 px-3 text-right text-[#37BFFF]">
                       {(row.persistenceBaseline24h * 100).toFixed(1)}%

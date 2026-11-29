@@ -554,6 +554,7 @@ export async function getSolarIntelligence(forceRefresh = false): Promise<SolarT
 
       const prediction: LivePredictionState = {
         predictedProbability24h: scored.probabilityMPlus24h,
+        logRegProbability24h: scored.logRegProbability24h,
         confidenceInterval95: scored.confidenceInterval95,
         persistenceBaseline24h: scored.persistenceBaseline24h,
         riskLevel: scored.riskCategory,
@@ -565,7 +566,7 @@ export async function getSolarIntelligence(forceRefresh = false): Promise<SolarT
         contributingFactors: scored.importantContributingFeatures,
         summaryNote: scored.summaryNote,
         disclaimer:
-          'Forecast reflects statistical probability trained on multi-year NOAA NGDC GOES-16/GOES-18 science-quality catalogs (60% train / 24h embargo / 20% val / 24h embargo / 20% untouched test). Not an official operational SWPC advisory.',
+          'Forecast reflects statistical probability trained on multi-year NOAA NGDC GOES-16/GOES-18 science-quality catalogs (60% train / 24h embargo / 20% val / 24h embargo / 20% untouched test). Risk levels are project-defined tiers, not official operational SWPC advisories.',
       };
 
       const evaluation: ModelEvaluationSummary = {
@@ -585,6 +586,8 @@ export async function getSolarIntelligence(forceRefresh = false): Promise<SolarT
         provenance: report.provenance,
         validationMetrics: report.validationMetrics,
         aiMetrics: report.testAiMetrics,
+        logRegMetrics: report.testLogRegMetrics,
+        logRegAlgorithm: report.logRegAlgorithm,
         persistenceMetrics: report.testPersistenceMetrics,
         featureImportance: report.featureImportance,
         calibrationBins: report.calibrationBins,

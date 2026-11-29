@@ -9,6 +9,7 @@ import type {
 import {
   predictCalibratedProbability,
   predictGbdtRawLogit,
+  predictLogRegProbability,
   type TrainedGbdtArtifact,
 } from './gbdt.ts';
 import { ML_FEATURE_LABELS, ML_FEATURE_NAMES } from './historicalIngestion.ts';
@@ -28,6 +29,7 @@ export interface ModelPredictionRecord {
   predictionGeneratedAt: string;
   forecastHorizonHours: number;
   probabilityMPlus24h: number;
+  logRegProbability24h?: number;
   persistenceBaseline24h: number;
   confidenceInterval95: [number, number];
   riskCategory: RiskLevel;
@@ -65,8 +67,16 @@ async function ensureSavedModelLoaded(): Promise<{
           fs.readFile(MODEL_ARTIFACT_PATH, 'utf8'),
           fs.readFile(EVALUATION_ARTIFACT_PATH, 'utf8'),
         ]);
-        cachedArtifact = JSON.parse(modelRaw) as TrainedGbdtArtifact;
-        cachedReport = JSON.parse(reportRaw) as SavedEvaluationReport;
+        const parsedArtifact = JSON.parse(modelRaw) as TrainedGbdtArtifact;
+        const parsedReport = JSON.parse(reportRaw) as SavedEvaluationReport;
+        if (!parsedArtifact.logisticRegression || !parsedReport.testLogRegMetrics) {
+          const { artifact, report } = await runTrainingAndSaveArtifacts();
+          cachedArtifact = artifact;
+          cachedReport = report;
+        } else {
+          cachedArtifact = parsedArtifact;
+          cachedReport = parsedReport;
+        }
       } catch {
         // First-time artifact bootstrap if model files don't exist yet on disk
         const { artifact, report } = await runTrainingAndSaveArtifacts();
@@ -334,6 +344,9 @@ export async function scoreWithSavedModel(params: {
   });
 
   const prob = predictCalibratedProbability(artifact, features);
+  const logRegProb = artifact.logisticRegression
+    ? predictLogRegProbability(artifact.logisticRegression, features)
+    : undefined;
   const persistenceProb = artifact.persistenceRateByTier[yesterdayTier];
   const seApprox = Math.sqrt((prob * (1 - prob)) / Math.max(40, report.splits.validationSamples * 0.04));
   const ciLow = Math.max(0.005, prob - 1.96 * seApprox);
@@ -351,6 +364,7 @@ export async function scoreWithSavedModel(params: {
     predictionGeneratedAt: new Date().toISOString(),
     forecastHorizonHours: 24,
     probabilityMPlus24h: Number(prob.toFixed(4)),
+    ...(logRegProb !== undefined ? { logRegProbability24h: Number(logRegProb.toFixed(4)) } : {}),
     persistenceBaseline24h: Number(persistenceProb.toFixed(4)),
     confidenceInterval95: [Number(ciLow.toFixed(4)), Number(ciHigh.toFixed(4))],
     riskCategory,
@@ -358,7 +372,7 @@ export async function scoreWithSavedModel(params: {
     latestInputObservationTimestamp: params.currentFlux.timeTag,
     dataQualityStatus,
     importantContributingFeatures: contributing.slice(0, 7),
-    summaryNote: `Saved ${artifact.modelVersion} predicts ${(prob * 100).toFixed(1)}% probability (95% CI: ${(ciLow * 100).toFixed(1)}%–${(ciHigh * 100).toFixed(1)}%) of an M1.0+ solar flare within 24 hours vs ${(persistenceProb * 100).toFixed(1)}% persistence baseline.`,
+    summaryNote: `Saved ${artifact.modelVersion} predicts ${(prob * 100).toFixed(1)}% probability (95% CI: ${(ciLow * 100).toFixed(1)}%–${(ciHigh * 100).toFixed(1)}%) of an M1.0+ solar flare within 24 hours vs ${logRegProb !== undefined ? `${(logRegProb * 100).toFixed(1)}% balanced logistic regression and ` : ''}${(persistenceProb * 100).toFixed(1)}% persistence baseline.`,
   };
 
   if (params.persistToHistory) {

@@ -5,6 +5,7 @@ import { createServer as createViteServer } from 'vite';
 import { solarRouter } from './server/routes/solar.ts';
 import { modelRouter, startModelScoringScheduler } from './server/routes/model.ts';
 import { intelligenceRouter } from './server/routes/intelligence.ts';
+import { fastapiContractRouter } from './server/routes/fastapiContract.ts';
 import { startNoaaAutoRefresh } from './server/services/noaaService.ts';
 import { startNasaAutoRefresh } from './server/services/nasaService.ts';
 import { startSpaceWeatherAutoRefresh } from './server/services/spaceWeatherService.ts';
@@ -49,6 +50,8 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/solar', solarRouter);
 app.use('/api/model', modelRouter);
 app.use('/api', intelligenceRouter);
+app.use('/api/v1', fastapiContractRouter);
+app.use('/', fastapiContractRouter);
 
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {

@@ -228,12 +228,13 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'predictionTimestamp', 'forecastHorizonHours', 'probabilityMPlus24h',
-          'persistenceBaseline24h', 'riskCategory', 'modelVersion',
+          'logRegProbability24h', 'persistenceBaseline24h', 'riskCategory', 'modelVersion',
           'latestInputObservationTimestamp', 'dataFreshnessStatus', 'recordedByUid', 'modelGeneratedAt'
         ])
         && data.predictionTimestamp is string && data.predictionTimestamp.size() <= 64
         && data.forecastHorizonHours is number && data.forecastHorizonHours >= 1 && data.forecastHorizonHours <= 72
         && data.probabilityMPlus24h is number && data.probabilityMPlus24h >= 0 && data.probabilityMPlus24h <= 1
+        && (!('logRegProbability24h' in data) || (data.logRegProbability24h is number && data.logRegProbability24h >= 0 && data.logRegProbability24h <= 1))
         && data.persistenceBaseline24h is number && data.persistenceBaseline24h >= 0 && data.persistenceBaseline24h <= 1
         && data.riskCategory is string && data.riskCategory.size() <= 16 && data.riskCategory in ['Low', 'Moderate', 'High', 'Critical']
         && data.modelVersion is string && data.modelVersion.size() <= 64
@@ -251,7 +252,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'modelVersion', 'brierScore', 'brierSkillScore', 'tss', 'rocAuc',
-          'prAuc', 'persistenceBrierScore', 'persistenceTss', 'testPeriodStart',
+          'prAuc', 'logRegBrierScore', 'logRegTss', 'calibrationError', 'testSamples',
+          'persistenceBrierScore', 'persistenceTss', 'testPeriodStart',
           'testPeriodEnd', 'calibrationSummary', 'recordedByUid', 'evaluatedAt'
         ])
         && data.modelVersion is string && data.modelVersion.size() <= 64
@@ -260,6 +262,10 @@ service cloud.firestore {
         && data.tss is number && data.tss >= -1 && data.tss <= 1
         && data.rocAuc is number && data.rocAuc >= 0 && data.rocAuc <= 1
         && (!('prAuc' in data) || (data.prAuc is number && data.prAuc >= 0 && data.prAuc <= 1))
+        && (!('logRegBrierScore' in data) || (data.logRegBrierScore is number && data.logRegBrierScore >= 0 && data.logRegBrierScore <= 1))
+        && (!('logRegTss' in data) || (data.logRegTss is number && data.logRegTss >= -1 && data.logRegTss <= 1))
+        && (!('calibrationError' in data) || (data.calibrationError is number && data.calibrationError >= 0 && data.calibrationError <= 1))
+        && (!('testSamples' in data) || (data.testSamples is number && data.testSamples >= 0))
         && data.persistenceBrierScore is number && data.persistenceBrierScore >= 0 && data.persistenceBrierScore <= 1
         && data.persistenceTss is number && data.persistenceTss >= -1 && data.persistenceTss <= 1
         && data.testPeriodStart is string && data.testPeriodStart.size() <= 64

@@ -1282,6 +1282,7 @@ export function CommandCenterLayout({
                   modelHealth={modelHealth}
                   modelHistory={modelHistory}
                   onOpenAlerts={() => handleSelectSidebar('notifications')}
+                  onRefreshForecast={onManualRefresh}
                 />
               )}
 

@@ -498,7 +498,7 @@ export async function syncOfficialArchivesToFirestore(
     const predRef = doc(db, 'predictions', predKey);
     const predSnap = await getDoc(predRef);
     if (!predSnap.exists()) {
-      await setDoc(predRef, {
+      const predPayload: Record<string, unknown> = {
         predictionTimestamp: telemetry.fetchedAt.slice(0, 64),
         forecastHorizonHours: telemetry.prediction.horizonHours,
         probabilityMPlus24h: Number(telemetry.prediction.predictedProbability24h.toFixed(4)),
@@ -511,19 +511,26 @@ export async function syncOfficialArchivesToFirestore(
         dataFreshnessStatus: telemetry.prediction.dataQualityStatus ?? 'valid',
         recordedByUid: adminUid,
         modelGeneratedAt: serverTimestamp(),
-      });
+      };
+      if (telemetry.prediction.logRegProbability24h !== undefined) {
+        predPayload.logRegProbability24h = Number(
+          telemetry.prediction.logRegProbability24h.toFixed(4)
+        );
+      }
+      await setDoc(predRef, predPayload);
     }
 
     const evalRef = doc(db, 'model_evaluations', evalKey);
     const evalSnap = await getDoc(evalRef);
     if (!evalSnap.exists()) {
-      await setDoc(evalRef, {
+      const evalPayload: Record<string, unknown> = {
         modelVersion: (telemetry.evaluation.modelVersion ?? 'solar-sentinel-gbdt-v2.0').slice(0, 64),
         brierScore: telemetry.evaluation.aiMetrics.brierScore,
         brierSkillScore: telemetry.evaluation.aiMetrics.brierSkillScore ?? 0,
         tss: telemetry.evaluation.aiMetrics.tss,
         rocAuc: telemetry.evaluation.aiMetrics.rocAuc,
         prAuc: telemetry.evaluation.aiMetrics.prAuc ?? 0,
+        testSamples: telemetry.evaluation.testSamples,
         persistenceBrierScore: telemetry.evaluation.persistenceMetrics.brierScore,
         persistenceTss: telemetry.evaluation.persistenceMetrics.tss,
         testPeriodStart: (
@@ -535,7 +542,15 @@ export async function syncOfficialArchivesToFirestore(
         calibrationSummary: `${telemetry.evaluation.calibrationBins.length} probability bins evaluated on ${telemetry.evaluation.testSamples} untouched holdout windows.`.slice(0, 300),
         recordedByUid: adminUid,
         evaluatedAt: serverTimestamp(),
-      });
+      };
+      if (telemetry.evaluation.logRegMetrics) {
+        evalPayload.logRegBrierScore = telemetry.evaluation.logRegMetrics.brierScore;
+        evalPayload.logRegTss = telemetry.evaluation.logRegMetrics.tss;
+      }
+      if (telemetry.evaluation.aiMetrics.ece !== undefined) {
+        evalPayload.calibrationError = telemetry.evaluation.aiMetrics.ece;
+      }
+      await setDoc(evalRef, evalPayload);
     }
 
     let eventsArchived = 0;

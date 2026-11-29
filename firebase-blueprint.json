@@ -522,6 +522,9 @@
         "probabilityMPlus24h": {
           "type": "number"
         },
+        "logRegProbability24h": {
+          "type": "number"
+        },
         "persistenceBaseline24h": {
           "type": "number"
         },
@@ -589,6 +592,18 @@
           "type": "number"
         },
         "prAuc": {
+          "type": "number"
+        },
+        "logRegBrierScore": {
+          "type": "number"
+        },
+        "logRegTss": {
+          "type": "number"
+        },
+        "calibrationError": {
+          "type": "number"
+        },
+        "testSamples": {
           "type": "number"
         },
         "persistenceBrierScore": {

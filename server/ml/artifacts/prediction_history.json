@@ -1,5 +1,94 @@
 [
   {
+    "predictionTimestamp": "2026-11-29T06:36:35.639Z",
+    "predictionGeneratedAt": "2026-11-29T06:36:35.639Z",
+    "forecastHorizonHours": 24,
+    "probabilityMPlus24h": 0.0825,
+    "logRegProbability24h": 0.0616,
+    "persistenceBaseline24h": 0.1325,
+    "confidenceInterval95": [
+      0.0446,
+      0.1204
+    ],
+    "riskCategory": "Low",
+    "modelVersion": "solar-sentinel-gbdt-v2.0",
+    "latestInputObservationTimestamp": "2026-11-29T06:33:00.000Z",
+    "dataQualityStatus": "valid",
+    "importantContributingFeatures": [
+      {
+        "feature": "logMaxFlux1h",
+        "label": "Max X-Ray Flux (1h Window, log10)",
+        "rawValue": -6.2931,
+        "formattedValue": "5.09e-7 W/m²",
+        "zScore": 0,
+        "weight": 0.1006,
+        "contributionLogOdds": 0,
+        "direction": "neutral"
+      },
+      {
+        "feature": "logMaxFlux6h",
+        "label": "Max X-Ray Flux (6h Window, log10)",
+        "rawValue": -6.2931,
+        "formattedValue": "5.09e-7 W/m²",
+        "zScore": 0,
+        "weight": 0.0325,
+        "contributionLogOdds": 0,
+        "direction": "neutral"
+      },
+      {
+        "feature": "logMaxFlux24h",
+        "label": "Max X-Ray Flux (24h Window, log10)",
+        "rawValue": -6.0068,
+        "formattedValue": "9.84e-7 W/m²",
+        "zScore": 0,
+        "weight": 0.0363,
+        "contributionLogOdds": 0,
+        "direction": "neutral"
+      },
+      {
+        "feature": "logMeanFlux24h",
+        "label": "Mean X-Ray Flux (24h Window, log10)",
+        "rawValue": -6.3617,
+        "formattedValue": "4.35e-7 W/m²",
+        "zScore": 0,
+        "weight": 0.5348,
+        "contributionLogOdds": 0,
+        "direction": "neutral"
+      },
+      {
+        "feature": "fluxStd24h",
+        "label": "Flux Volatility Std Dev (24h, log10)",
+        "rawValue": 0.0943,
+        "formattedValue": "+0.09 dex",
+        "zScore": 0,
+        "weight": 0.0271,
+        "contributionLogOdds": 0,
+        "direction": "neutral"
+      },
+      {
+        "feature": "fluxTrend6h",
+        "label": "Short-Term Flux Trend (6h vs 24h Mean)",
+        "rawValue": 0.0686,
+        "formattedValue": "+0.07 dex",
+        "zScore": 0,
+        "weight": 0,
+        "contributionLogOdds": 0,
+        "direction": "neutral"
+      },
+      {
+        "feature": "cCount24h",
+        "label": "C-Class Flare Count (Past 24h)",
+        "rawValue": 0,
+        "formattedValue": "0",
+        "zScore": 0,
+        "weight": 0.0186,
+        "contributionLogOdds": 0,
+        "direction": "neutral"
+      }
+    ],
+    "summaryNote": "Saved solar-sentinel-gbdt-v2.0 predicts 8.2% probability (95% CI: 4.5%–12.0%) of an M1.0+ solar flare within 24 hours vs 6.2% balanced logistic regression and 13.3% persistence baseline."
+  },
+  {
     "predictionTimestamp": "2026-11-18T15:12:05.799Z",
     "predictionGeneratedAt": "2026-11-18T15:12:18.199Z",
     "forecastHorizonHours": 24,

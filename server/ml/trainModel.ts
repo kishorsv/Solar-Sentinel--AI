@@ -6,6 +6,8 @@ import {
   buildCalibrationBins,
   computeExtendedMetrics,
   predictCalibratedProbability,
+  predictLogRegProbability,
+  trainBalancedLogisticRegression,
   trainSolarGbdt,
   type ExtendedModelMetrics,
   type TrainedGbdtArtifact,
@@ -19,6 +21,7 @@ import {
 export interface SavedEvaluationReport {
   modelVersion: string;
   algorithm: string;
+  logRegAlgorithm: string;
   trainedAt: string;
   horizonHours: number;
   provenance: {
@@ -45,7 +48,9 @@ export interface SavedEvaluationReport {
   };
   persistenceRuleDescription: string;
   validationMetrics: ExtendedModelMetrics;
+  validationLogRegMetrics: ExtendedModelMetrics;
   testAiMetrics: ExtendedModelMetrics;
+  testLogRegMetrics: ExtendedModelMetrics;
   testPersistenceMetrics: ExtendedModelMetrics;
   calibrationBins: CalibrationBin[];
   featureImportance: Array<{ feature: string; importance: number }>;
@@ -141,8 +146,19 @@ export async function runTrainingAndSaveArtifacts(): Promise<{
     persistenceRateByTier,
   });
 
-  // Untouched holdout Test evaluation
+  const { model: logRegModel, validationMetrics: validationLogRegMetrics } =
+    trainBalancedLogisticRegression({
+      XTrain,
+      yTrain,
+      XVal,
+      yVal,
+    });
+
+  artifact.logisticRegression = logRegModel;
+
+  // Untouched holdout Test evaluation (identical samples across all 3 models)
   const testAiProbs = XTest.map((x) => predictCalibratedProbability(artifact, x));
+  const testLogRegProbs = XTest.map((x) => predictLogRegProbability(logRegModel, x));
   const testPersProbs = testRows.map((r) => persistenceRateByTier[r.yesterdayStrongestClass]);
 
   const testPersMetrics = computeExtendedMetrics(
@@ -156,8 +172,19 @@ export async function runTrainingAndSaveArtifacts(): Promise<{
     artifact.decisionThreshold,
     testPersMetrics.brierScore
   );
+  const testLogRegMetrics = computeExtendedMetrics(
+    yTest,
+    testLogRegProbs,
+    logRegModel.decisionThreshold,
+    testPersMetrics.brierScore
+  );
 
-  const calibrationBins = buildCalibrationBins(yTest, testAiProbs, testPersProbs);
+  const calibrationBins = buildCalibrationBins(
+    yTest,
+    testAiProbs,
+    testPersProbs,
+    testLogRegProbs
+  );
 
   // Sample up to 140 chronological points from the untouched test period for dashboard charting
   const step = Math.max(1, Math.floor(testRows.length / 140));
@@ -169,6 +196,7 @@ export async function runTrainingAndSaveArtifacts(): Promise<{
       timestampMs: r.timestampMs,
       actualMPlusNext24h: r.targetMPlusNext24h,
       aiProbability: Number(testAiProbs[i].toFixed(4)),
+      logRegProbability: Number(testLogRegProbs[i].toFixed(4)),
       persistenceProbability: Number(testPersProbs[i].toFixed(4)),
       cCountPast24h: r.cCount24h,
       mCountPast24h: r.mPlusCount24h,
@@ -183,6 +211,7 @@ export async function runTrainingAndSaveArtifacts(): Promise<{
   const report: SavedEvaluationReport = {
     modelVersion: artifact.modelVersion,
     algorithm: artifact.algorithm,
+    logRegAlgorithm: logRegModel.algorithm,
     trainedAt: artifact.trainedAt,
     horizonHours: 24,
     provenance,
@@ -202,7 +231,9 @@ export async function runTrainingAndSaveArtifacts(): Promise<{
     persistenceRuleDescription:
       'Persistence maps the strongest solar flare tier observed in the trailing 24 hours (M/X, C5+, C1–C4.9, or Quiet) to its empirical Training-period 24-hour M+ recurrence rate.',
     validationMetrics,
+    validationLogRegMetrics,
     testAiMetrics,
+    testLogRegMetrics,
     testPersistenceMetrics: testPersMetrics,
     calibrationBins,
     featureImportance: artifact.featureGainImportance,
@@ -210,7 +241,7 @@ export async function runTrainingAndSaveArtifacts(): Promise<{
     limitations: [
       'Model uses multi-year NOAA NGDC GOES X-ray flare irradiance & cadence history; it does not ingest SDO/HMI full-disk vector magnetograms.',
       'Holdout performance depends on solar-cycle activity regime and cannot guarantee identical skill during sudden behind-the-limb active region emergence.',
-      'Decision threshold and Platt probability calibration are fit strictly on the chronological Validation period before untouched Test scoring.',
+      'Decision thresholds and Platt probability calibrations for both GBDT and Balanced Logistic Regression are fit strictly on the chronological Validation period before untouched Test scoring.',
     ],
   };
 
@@ -234,7 +265,8 @@ if (isMainModule) {
       console.log('Model Version:', artifact.modelVersion);
       console.log('Splits (Train / Val / Test):', report.splits.trainSamples, report.splits.validationSamples, report.splits.testSamples);
       console.log('Validation Metrics:', report.validationMetrics);
-      console.log('Untouched Test AI Metrics:', report.testAiMetrics);
+      console.log('Untouched Test GBDT Metrics:', report.testAiMetrics);
+      console.log('Untouched Test Balanced LogReg Metrics:', report.testLogRegMetrics);
       console.log('Untouched Test Persistence Metrics:', report.testPersistenceMetrics);
       console.log('Saved Artifacts to:', ARTIFACTS_DIR);
     })

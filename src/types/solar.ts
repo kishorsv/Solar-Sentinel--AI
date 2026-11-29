@@ -56,6 +56,7 @@ export interface CalibrationBin {
   meanPredicted: number;
   observedFrequency: number;
   persistenceMeanPredicted: number;
+  logRegMeanPredicted?: number;
 }
 
 export interface BacktestPoint {
@@ -63,6 +64,7 @@ export interface BacktestPoint {
   timestampMs: number;
   actualMPlusNext24h: number;
   aiProbability: number;
+  logRegProbability?: number;
   persistenceProbability: number;
   cCountPast24h: number;
   mCountPast24h: number;
@@ -88,6 +90,7 @@ export interface ConfusionMatrix {
 export interface ModelMetrics {
   brierScore: number;
   brierSkillScore?: number;
+  ece?: number;
   tss: number;
   rocAuc: number;
   prAuc?: number;
@@ -136,6 +139,8 @@ export interface ModelEvaluationSummary {
   };
   validationMetrics?: ModelMetrics;
   aiMetrics: ModelMetrics;
+  logRegMetrics?: ModelMetrics;
+  logRegAlgorithm?: string;
   persistenceMetrics: ModelMetrics;
   featureImportance?: Array<{ feature: string; importance: number }>;
   calibrationBins: CalibrationBin[];
@@ -146,6 +151,7 @@ export interface ModelEvaluationSummary {
 
 export interface LivePredictionState {
   predictedProbability24h: number;
+  logRegProbability24h?: number;
   confidenceInterval95: [number, number];
   persistenceBaseline24h: number;
   riskLevel: RiskLevel;
@@ -335,6 +341,10 @@ export interface ModelEvaluationArchiveDoc {
   tss: number;
   rocAuc: number;
   prAuc?: number;
+  logRegBrierScore?: number;
+  logRegTss?: number;
+  calibrationError?: number;
+  testSamples?: number;
   persistenceBrierScore: number;
   persistenceTss: number;
   testPeriodStart: string;
@@ -452,6 +462,7 @@ export interface ModelHistoryEntry {
   predictionGeneratedAt: string;
   forecastHorizonHours: number;
   probabilityMPlus24h: number;
+  logRegProbability24h?: number;
   persistenceBaseline24h: number;
   confidenceInterval95: [number, number];
   riskCategory: RiskLevel;
@@ -465,6 +476,23 @@ export interface ModelHistoryResponse {
   count: number;
   totalRecorded: number;
   predictions: ModelHistoryEntry[];
+}
+
+export interface FastApiForecastResponse {
+  forecast_horizon_hours: number;
+  target: 'M_CLASS_OR_STRONGER';
+  probability: number | null;
+  logistic_regression_probability: number | null;
+  persistence_baseline_probability: number | null;
+  risk_level: 'LOW' | 'MODERATE' | 'HIGH' | 'CRITICAL' | 'UNAVAILABLE';
+  risk_level_note: string;
+  model_name: string;
+  model_version: string;
+  issued_at: string;
+  valid_until: string;
+  input_cutoff: string | null;
+  data_quality: 'OK' | 'STALE' | 'DEGRADED' | 'UNAVAILABLE';
+  error?: string;
 }
 
 export type AlertEventType = 'forecast' | 'observed_event' | 'manual_check';

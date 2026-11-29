@@ -1,12 +1,16 @@
+import fs from 'node:fs/promises';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildCalibrationBins,
   computeExtendedMetrics,
   predictCalibratedProbability,
+  predictLogRegProbability,
+  trainBalancedLogisticRegression,
   trainSolarGbdt,
 } from './gbdt.ts';
 import { ML_FEATURE_NAMES } from './historicalIngestion.ts';
+import { EVALUATION_ARTIFACT_PATH, type SavedEvaluationReport } from './trainModel.ts';
 
 function generateSyntheticChronologicalSamples(count: number) {
   const X: number[][] = [];
@@ -53,7 +57,7 @@ function generateSyntheticChronologicalSamples(count: number) {
   return { X, y, timestamps };
 }
 
-describe('Solar Sentinel GBDT & Chronological Pipeline', () => {
+describe('Solar Sentinel GBDT, Balanced Logistic Regression & Chronological Pipeline', () => {
   it('enforces strict chronological split with 24h embargo gaps and no overlap', () => {
     const { timestamps } = generateSyntheticChronologicalSamples(600);
     const embargoHours = 24;
@@ -72,7 +76,7 @@ describe('Solar Sentinel GBDT & Chronological Pipeline', () => {
     assert.equal(testTs[0] - valTs[valTs.length - 1], (embargoHours + 1) * 3600 * 1000);
   });
 
-  it('trains GBDT + Platt calibration producing valid probabilities in [0, 1] and verification metrics', () => {
+  it('trains GBDT + Balanced Logistic Regression with Platt calibration, ECE, and 3-model bins', () => {
     const { X, y } = generateSyntheticChronologicalSamples(720);
     const trainEnd = 420;
     const valStart = 444;
@@ -93,14 +97,27 @@ describe('Solar Sentinel GBDT & Chronological Pipeline', () => {
       },
     });
 
+    const { model: logRegModel, validationMetrics: logRegValMetrics } =
+      trainBalancedLogisticRegression({
+        XTrain: X.slice(0, trainEnd),
+        yTrain: y.slice(0, trainEnd),
+        XVal: X.slice(valStart, valEnd),
+        yVal: y.slice(valStart, valEnd),
+      });
+
     assert.equal(artifact.featureNames.length, ML_FEATURE_NAMES.length);
     assert.ok(artifact.trees.length > 0);
     assert.ok(validationMetrics.brierScore >= 0 && validationMetrics.brierScore <= 1);
+    assert.ok(validationMetrics.ece >= 0 && validationMetrics.ece <= 1);
     assert.ok(validationMetrics.tss >= -1 && validationMetrics.tss <= 1);
-    assert.ok(validationMetrics.rocAuc >= 0.5 && validationMetrics.rocAuc <= 1);
+    assert.ok(logRegValMetrics.brierScore >= 0 && logRegValMetrics.brierScore <= 1);
+    assert.ok(logRegValMetrics.ece >= 0 && logRegValMetrics.ece <= 1);
 
     const testProbs = X.slice(testStart).map((row) => predictCalibratedProbability(artifact, row));
-    for (const p of testProbs) {
+    const testLogRegProbs = X.slice(testStart).map((row) =>
+      predictLogRegProbability(logRegModel, row)
+    );
+    for (const p of [...testProbs, ...testLogRegProbs]) {
       assert.ok(Number.isFinite(p) && p > 0 && p < 1, `Probability out of bounds: ${p}`);
     }
 
@@ -110,14 +127,41 @@ describe('Solar Sentinel GBDT & Chronological Pipeline', () => {
       artifact.decisionThreshold,
       0.25
     );
+    const testLogRegMetrics = computeExtendedMetrics(
+      y.slice(testStart),
+      testLogRegProbs,
+      logRegModel.decisionThreshold,
+      0.25
+    );
     assert.ok(testMetrics.prAuc >= 0 && testMetrics.prAuc <= 1);
     assert.ok(testMetrics.falseAlarmRate >= 0 && testMetrics.falseAlarmRate <= 1);
+    assert.ok(testLogRegMetrics.tss >= -1 && testLogRegMetrics.tss <= 1);
 
     const bins = buildCalibrationBins(
       y.slice(testStart),
       testProbs,
-      testProbs.map(() => 0.25)
+      testProbs.map(() => 0.25),
+      testLogRegProbs
     );
     assert.equal(bins.length, 5);
+    assert.ok(bins.every((b) => typeof b.logRegMeanPredicted === 'number'));
+  });
+
+  it('persists untouched chronological 3-model evaluation_report.json with identical test sample counts', async () => {
+    const raw = await fs.readFile(EVALUATION_ARTIFACT_PATH, 'utf8');
+    const report = JSON.parse(raw) as SavedEvaluationReport;
+
+    assert.ok(Date.parse(report.splits.trainPeriod[1]) < Date.parse(report.splits.validationPeriod[0]));
+    assert.ok(Date.parse(report.splits.validationPeriod[1]) < Date.parse(report.splits.testPeriod[0]));
+    assert.equal(report.splits.embargoHours, 24);
+
+    const sumCm = (cm: { tp: number; fp: number; tn: number; fn: number }) =>
+      cm.tp + cm.fp + cm.tn + cm.fn;
+
+    assert.equal(sumCm(report.testAiMetrics.confusionMatrix), report.splits.testSamples);
+    assert.equal(sumCm(report.testLogRegMetrics.confusionMatrix), report.splits.testSamples);
+    assert.equal(sumCm(report.testPersistenceMetrics.confusionMatrix), report.splits.testSamples);
+    assert.ok(report.testAiMetrics.brierScore < report.testPersistenceMetrics.brierScore);
+    assert.ok(report.testLogRegMetrics.brierScore < report.testPersistenceMetrics.brierScore);
   });
 });

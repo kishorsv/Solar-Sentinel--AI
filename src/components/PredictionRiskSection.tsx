@@ -1,5 +1,7 @@
-import { AlertTriangle, Bell, CheckCircle2, Info, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+import { AlertTriangle, Bell, CheckCircle2, Info, Play, ShieldAlert, ShieldCheck } from 'lucide-react';
 import type {
+  FastApiForecastResponse,
   ModelHealthResponse,
   ModelHistoryEntry,
   RiskLevel,
@@ -11,6 +13,7 @@ interface PredictionRiskSectionProps {
   modelHealth?: ModelHealthResponse | null;
   modelHistory?: ModelHistoryEntry[];
   onOpenAlerts: () => void;
+  onRefreshForecast?: () => void;
 }
 
 function getRiskVisuals(riskLevel: RiskLevel) {
@@ -59,11 +62,17 @@ export function PredictionRiskSection({
   modelHealth = null,
   modelHistory = [],
   onOpenAlerts,
+  onRefreshForecast,
 }: PredictionRiskSectionProps) {
+  const [runningForecast, setRunningForecast] = useState(false);
+  const [runFeedback, setRunFeedback] = useState<string | null>(null);
+
   if (!data) return null;
 
   const { prediction, evaluation } = data;
   const probPct = prediction.predictedProbability24h * 100;
+  const logRegPct =
+    prediction.logRegProbability24h !== undefined ? prediction.logRegProbability24h * 100 : null;
   const persPct = prediction.persistenceBaseline24h * 100;
   const [ciLow, ciHigh] = prediction.confidenceInterval95;
   const visuals = getRiskVisuals(prediction.riskLevel);
@@ -81,6 +90,30 @@ export function PredictionRiskSection({
     ...prediction.contributingFactors.map((f) => Math.abs(f.contributionLogOdds))
   );
 
+  const handleRunLiveForecast = async () => {
+    setRunningForecast(true);
+    setRunFeedback(null);
+    try {
+      const res = await fetch('/forecast/run', { method: 'POST' });
+      const body = (await res.json()) as FastApiForecastResponse;
+      if (!res.ok || body.probability === null) {
+        throw new Error(body.error || `Forecast run failed (HTTP ${res.status})`);
+      }
+      const lrText =
+        body.logistic_regression_probability !== null
+          ? ` · LogReg ${(body.logistic_regression_probability * 100).toFixed(1)}%`
+          : '';
+      setRunFeedback(
+        `Live inference completed at ${body.issued_at.slice(11, 19)} UTC — GBDT ${(body.probability * 100).toFixed(1)}%${lrText} (${body.risk_level}).`
+      );
+      onRefreshForecast?.();
+    } catch (err) {
+      setRunFeedback(err instanceof Error ? err.message : 'Unable to execute live forecast.');
+    } finally {
+      setRunningForecast(false);
+    }
+  };
+
   return (
     <section id="ai-predictions" className="py-10">
       <div className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-8">
@@ -94,19 +127,36 @@ export function PredictionRiskSection({
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
               Calibrated probability of an M1.0 or stronger solar flare within the next 24 hours,
-              with statistical confidence intervals and per-feature log-odds attribution.
+              comparing GBDT, Balanced Logistic Regression, and empirical Persistence.
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={onOpenAlerts}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 hover:border-[#FF7518] transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start"
-          >
-            <Bell className="w-4 h-4 text-[#FF7518]" />
-            Configure Risk Alerts
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 self-start">
+            <button
+              type="button"
+              onClick={handleRunLiveForecast}
+              disabled={runningForecast}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-gradient-to-r from-[#FF7518] to-[#FFC857] text-[#03040A] text-xs font-semibold hover:brightness-105 disabled:opacity-60 transition-all whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Play className="w-3.5 h-3.5" />
+              {runningForecast ? 'Scoring Live Telemetry...' : 'Run Live Forecast'}
+            </button>
+            <button
+              type="button"
+              onClick={onOpenAlerts}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 hover:border-[#FF7518] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Bell className="w-4 h-4 text-[#FF7518]" />
+              Configure Risk Alerts
+            </button>
+          </div>
         </div>
+
+        {runFeedback && (
+          <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-lg px-4 py-2.5 text-xs font-mono text-slate-700 dark:text-slate-200">
+            {runFeedback}
+          </div>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           <div className="lg:col-span-5 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-6 flex flex-col justify-between space-y-6">
@@ -173,13 +223,25 @@ export function PredictionRiskSection({
                   />
                 </div>
 
-                <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-200 dark:border-slate-800/80">
-                  <span className="text-slate-500 dark:text-slate-400">
-                    Persistence Baseline (24h analog)
-                  </span>
-                  <span className="font-mono text-slate-800 dark:text-slate-200 font-semibold tabular-nums">
-                    {persPct.toFixed(1)}%
-                  </span>
+                <div className="space-y-1.5 pt-2 border-t border-slate-200 dark:border-slate-800/80">
+                  {logRegPct !== null && (
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-slate-500 dark:text-slate-400">
+                        Balanced Logistic Regression (24h)
+                      </span>
+                      <span className="font-mono text-violet-600 dark:text-violet-400 font-semibold tabular-nums">
+                        {logRegPct.toFixed(1)}%
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-500 dark:text-slate-400">
+                      Persistence Baseline (24h analog)
+                    </span>
+                    <span className="font-mono text-slate-800 dark:text-slate-200 font-semibold tabular-nums">
+                      {persPct.toFixed(1)}%
+                    </span>
+                  </div>
                 </div>
               </div>
 
@@ -325,7 +387,8 @@ export function PredictionRiskSection({
                   <thead className="bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 font-mono text-slate-500 dark:text-slate-400">
                     <tr>
                       <th className="py-2 px-3">Timestamp UTC</th>
-                      <th className="py-2 px-3 text-right">AI 24h Prob</th>
+                      <th className="py-2 px-3 text-right">GBDT 24h</th>
+                      <th className="py-2 px-3 text-right">LogReg 24h</th>
                       <th className="py-2 px-3 text-right">Persistence</th>
                       <th className="py-2 px-3">Risk</th>
                       <th className="py-2 px-3">Quality</th>
@@ -334,7 +397,7 @@ export function PredictionRiskSection({
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800/60 font-mono tabular-nums">
                     {modelHistory.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="py-6 text-center text-slate-400 font-sans">
+                        <td colSpan={6} className="py-6 text-center text-slate-400 font-sans">
                           Recording initial forecast history checkpoints...
                         </td>
                       </tr>
@@ -344,6 +407,11 @@ export function PredictionRiskSection({
                           <td className="py-2 px-3">{h.predictionTimestamp.slice(0, 16).replace('T', ' ')}</td>
                           <td className="py-2 px-3 text-right text-[#FF7518] dark:text-[#FFC857] font-semibold">
                             {(h.probabilityMPlus24h * 100).toFixed(1)}%
+                          </td>
+                          <td className="py-2 px-3 text-right text-violet-600 dark:text-violet-400">
+                            {h.logRegProbability24h !== undefined
+                              ? `${(h.logRegProbability24h * 100).toFixed(1)}%`
+                              : '—'}
                           </td>
                           <td className="py-2 px-3 text-right text-sky-600 dark:text-[#37BFFF]">
                             {(h.persistenceBaseline24h * 100).toFixed(1)}%
