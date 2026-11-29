@@ -208,11 +208,11 @@ export function AccountAlertsDrawer({
       aria-modal="true"
       aria-label="Account and Risk Alerts"
     >
-      <div className="w-full max-w-xl bg-white dark:bg-[#0B1026] border-l border-slate-200 dark:border-slate-800 h-full flex flex-col overflow-hidden text-[#050816] dark:text-[#F5F7FF]">
+      <div className="w-full max-w-xl bg-white dark:bg-[#0D1318] border-l border-slate-200 dark:border-slate-800 h-full flex flex-col overflow-hidden text-[#091318] dark:text-[#ECF4F6]">
         {/* Drawer Header */}
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <Shield className="w-5 h-5 text-[#FF7518]" />
+            <Shield className="w-5 h-5 text-teal-600 dark:text-teal-400" />
             <h2 className="font-display text-lg font-semibold">
               Operator Account &amp; Alerts
             </h2>
@@ -238,7 +238,7 @@ export function AccountAlertsDrawer({
           ) : (
             <>
               {/* Authenticated Operator Banner */}
-              <div className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-4 flex items-center justify-between gap-4">
+              <div className="bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-lg p-4 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0">
                   {photoURL || user?.photoURL ? (
                     <img
@@ -247,7 +247,7 @@ export function AccountAlertsDrawer({
                       className="w-9 h-9 rounded-full object-cover border border-slate-300 dark:border-slate-700 shrink-0"
                     />
                   ) : (
-                    <div className="w-9 h-9 rounded-full bg-[#FF7518]/20 text-[#FF7518] flex items-center justify-center font-semibold text-xs shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-teal-500/20 text-teal-600 dark:text-teal-400 flex items-center justify-center font-semibold text-xs shrink-0">
                       {(profile?.displayName || user?.email || 'O').slice(0, 1).toUpperCase()}
                     </div>
                   )}
@@ -263,7 +263,7 @@ export function AccountAlertsDrawer({
                 <button
                   type="button"
                   onClick={signOutUser}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:border-[#FF7518] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:border-teal-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   Sign Out
@@ -271,7 +271,7 @@ export function AccountAlertsDrawer({
               </div>
 
               {/* Segmented Tabs */}
-              <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg text-xs">
+              <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-lg text-xs">
                 {(
                   [
                     { id: 'alerts', label: `Alerts (${alerts.length})` },
@@ -306,16 +306,16 @@ export function AccountAlertsDrawer({
                 <div className="space-y-5">
                   <form
                     onSubmit={handleCreateRule}
-                    className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-4"
+                    className="bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-4"
                   >
                     <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-semibold text-[#050816] dark:text-[#F5F7FF]">
+                      <h3 className="text-sm font-semibold text-[#091318] dark:text-[#ECF4F6]">
                         Create Risk Threshold Alert
                       </h3>
                       <button
                         type="button"
                         onClick={handleEvaluateNow}
-                        className="text-xs font-mono text-[#FF7518] dark:text-amber-400 hover:underline cursor-pointer"
+                        className="text-xs font-mono text-teal-600 dark:text-teal-400 dark:text-amber-400 hover:underline cursor-pointer"
                       >
                         Run Alert Check Now
                       </button>
@@ -332,7 +332,7 @@ export function AccountAlertsDrawer({
                           onChange={(e) => setRuleName(e.target.value)}
                           placeholder="e.g., LEO Operations M-Flare Watch"
                           maxLength={80}
-                          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800 text-xs text-[#050816] dark:text-[#F5F7FF] focus:outline-none focus:border-amber-400"
+                          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#0D1318] border border-slate-300 dark:border-slate-800 text-xs text-[#091318] dark:text-[#ECF4F6] focus:outline-none focus:border-amber-400"
                         />
                       </div>
 
@@ -346,7 +346,7 @@ export function AccountAlertsDrawer({
                           max={99}
                           value={ruleThreshold}
                           onChange={(e) => setRuleThreshold(Number(e.target.value))}
-                          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800 text-xs font-mono text-[#050816] dark:text-[#F5F7FF] focus:outline-none focus:border-amber-400"
+                          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#0D1318] border border-slate-300 dark:border-slate-800 text-xs font-mono text-[#091318] dark:text-[#ECF4F6] focus:outline-none focus:border-amber-400"
                         />
                       </div>
 
@@ -359,7 +359,7 @@ export function AccountAlertsDrawer({
                           onChange={(e) =>
                             setRuleMinClass(e.target.value as 'C5' | 'M1' | 'M5' | 'X1')
                           }
-                          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800 text-xs font-mono text-[#050816] dark:text-[#F5F7FF] focus:outline-none focus:border-amber-400"
+                          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#0D1318] border border-slate-300 dark:border-slate-800 text-xs font-mono text-[#091318] dark:text-[#ECF4F6] focus:outline-none focus:border-amber-400"
                         >
                           <option value="C5">C5.0+</option>
                           <option value="M1">M1.0+</option>
@@ -374,7 +374,7 @@ export function AccountAlertsDrawer({
                         type="checkbox"
                         checked={ruleEmailNotify}
                         onChange={(e) => setRuleEmailNotify(e.target.checked)}
-                        className="rounded border-slate-700 bg-[#06080F] text-amber-500"
+                        className="rounded border-slate-700 bg-[#060A0D] text-amber-500"
                       />
                       Dispatch email notification when global email alerts are enabled
                     </label>
@@ -391,17 +391,17 @@ export function AccountAlertsDrawer({
 
                   <div className="space-y-2.5">
                     {alerts.length === 0 ? (
-                      <div className="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-5 text-center">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-lg p-5 text-center">
                         No alert rules configured yet. Create your first threshold above.
                       </div>
                     ) : (
                       alerts.map((rule) => (
                         <div
                           key={rule.id}
-                          className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 flex items-center justify-between gap-3"
+                          className="bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 flex items-center justify-between gap-3"
                         >
                           <div className="min-w-0 space-y-1">
-                            <div className="text-sm font-medium text-[#050816] dark:text-[#F5F7FF] truncate">
+                            <div className="text-sm font-medium text-[#091318] dark:text-[#ECF4F6] truncate">
                               {rule.name}
                             </div>
                             <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
@@ -441,7 +441,7 @@ export function AccountAlertsDrawer({
               {activeTab === 'notifications' && user && (
                 <div className="space-y-3">
                   {notifications.length === 0 ? (
-                    <div className="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-6 text-center space-y-3">
+                    <div className="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-lg p-6 text-center space-y-3">
                       <Bell className="w-5 h-5 text-slate-500 mx-auto" />
                       <p>No alerts have triggered yet.</p>
                       <button
@@ -456,13 +456,13 @@ export function AccountAlertsDrawer({
                     notifications.map((n) => (
                       <div
                         key={n.id}
-                        className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 space-y-2"
+                        className="bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 space-y-2"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-[#050816] dark:text-[#F5F7FF]">
+                          <span className="text-xs font-semibold text-[#091318] dark:text-[#ECF4F6]">
                             {n.alertName}
                           </span>
-                          <span className="text-[11px] font-mono text-[#FF7518] dark:text-amber-300">
+                          <span className="text-[11px] font-mono text-teal-600 dark:text-teal-400 dark:text-amber-300">
                             {n.riskLevel} · {n.probabilityPct.toFixed(1)}% · {n.channel}
                           </span>
                         </div>
@@ -499,11 +499,11 @@ export function AccountAlertsDrawer({
               {activeTab === 'snapshots' && user && (
                 <div className="space-y-5">
                   <div className="space-y-2.5">
-                    <div className="text-xs font-mono uppercase tracking-wider text-[#FF7518]">
+                    <div className="text-xs font-mono uppercase tracking-wider text-teal-600 dark:text-teal-400">
                       Saved Prediction Snapshots ({savedReports.length})
                     </div>
                     {savedReports.length === 0 ? (
-                      <div className="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-5 text-center space-y-2">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-lg p-5 text-center space-y-2">
                         <Bookmark className="w-5 h-5 text-slate-500 mx-auto" />
                         <p>
                           No saved prediction snapshots yet. Use &ldquo;Save Snapshot&rdquo; in
@@ -514,10 +514,10 @@ export function AccountAlertsDrawer({
                       savedReports.map((rep) => (
                         <div
                           key={rep.id}
-                          className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 flex items-center justify-between gap-3"
+                          className="bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 flex items-center justify-between gap-3"
                         >
                           <div className="min-w-0 space-y-1">
-                            <div className="text-xs font-semibold text-[#050816] dark:text-[#F5F7FF] truncate">
+                            <div className="text-xs font-semibold text-[#091318] dark:text-[#ECF4F6] truncate">
                               {rep.title}
                             </div>
                             <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
@@ -542,11 +542,11 @@ export function AccountAlertsDrawer({
                   </div>
 
                   <div className="space-y-2.5">
-                    <div className="text-xs font-mono uppercase tracking-wider text-[#37BFFF]">
+                    <div className="text-xs font-mono uppercase tracking-wider text-sky-500 dark:text-sky-400">
                       Bookmarked Solar Events ({savedEvents.length})
                     </div>
                     {savedEvents.length === 0 ? (
-                      <div className="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-5 text-center space-y-2">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-lg p-5 text-center space-y-2">
                         <Flame className="w-5 h-5 text-slate-500 mx-auto" />
                         <p>
                           Bookmark notable flares inside the Solar Events tab to store them here.
@@ -556,10 +556,10 @@ export function AccountAlertsDrawer({
                       savedEvents.map((ev) => (
                         <div
                           key={ev.id}
-                          className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 flex items-center justify-between gap-3"
+                          className="bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 flex items-center justify-between gap-3"
                         >
                           <div className="min-w-0 space-y-1">
-                            <div className="text-xs font-semibold text-[#050816] dark:text-[#F5F7FF]">
+                            <div className="text-xs font-semibold text-[#091318] dark:text-[#ECF4F6]">
                               {ev.flareClass} Flare · {ev.beginTime.slice(0, 16).replace('T', ' ')} UTC
                             </div>
                             <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
@@ -586,10 +586,10 @@ export function AccountAlertsDrawer({
                 <div className="space-y-4">
                   <form
                     onSubmit={handleSaveProfile}
-                    className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-4"
+                    className="bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-lg p-4 space-y-4"
                   >
                     <div className="space-y-1">
-                      <h3 className="text-sm font-semibold text-[#050816] dark:text-[#F5F7FF]">
+                      <h3 className="text-sm font-semibold text-[#091318] dark:text-[#ECF4F6]">
                         Profile &amp; Notification Preferences
                       </h3>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -614,7 +614,7 @@ export function AccountAlertsDrawer({
                           maxLength={80}
                           value={displayName}
                           onChange={(e) => setDisplayName(e.target.value)}
-                          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800 text-xs text-[#050816] dark:text-[#F5F7FF] focus:outline-none focus:border-amber-400"
+                          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#0D1318] border border-slate-300 dark:border-slate-800 text-xs text-[#091318] dark:text-[#ECF4F6] focus:outline-none focus:border-amber-400"
                         />
                       </div>
 
@@ -630,7 +630,7 @@ export function AccountAlertsDrawer({
                             value={photoURL}
                             onChange={(e) => setPhotoURL(e.target.value)}
                             placeholder="https://..."
-                            className="w-full pl-8 pr-3 py-2 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800 text-xs text-[#050816] dark:text-[#F5F7FF] focus:outline-none focus:border-amber-400"
+                            className="w-full pl-8 pr-3 py-2 rounded-lg bg-white dark:bg-[#0D1318] border border-slate-300 dark:border-slate-800 text-xs text-[#091318] dark:text-[#ECF4F6] focus:outline-none focus:border-amber-400"
                           />
                         </div>
                       </div>
@@ -644,7 +644,7 @@ export function AccountAlertsDrawer({
                           maxLength={120}
                           value={organization}
                           onChange={(e) => setOrganization(e.target.value)}
-                          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800 text-xs text-[#050816] dark:text-[#F5F7FF] focus:outline-none focus:border-amber-400"
+                          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#0D1318] border border-slate-300 dark:border-slate-800 text-xs text-[#091318] dark:text-[#ECF4F6] focus:outline-none focus:border-amber-400"
                         />
                       </div>
 
@@ -655,7 +655,7 @@ export function AccountAlertsDrawer({
                         <select
                           value={preferredTheme}
                           onChange={(e) => setPreferredTheme(e.target.value as 'dark' | 'light')}
-                          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800 text-xs text-[#050816] dark:text-[#F5F7FF]"
+                          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#0D1318] border border-slate-300 dark:border-slate-800 text-xs text-[#091318] dark:text-[#ECF4F6]"
                         >
                           <option value="dark">Midnight Space (Dark)</option>
                           <option value="light">Solar Lab (Light)</option>
@@ -673,7 +673,7 @@ export function AccountAlertsDrawer({
                             maxLength={160}
                             value={notificationEmail}
                             onChange={(e) => setNotificationEmail(e.target.value)}
-                            className="w-full pl-8 pr-3 py-2 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800 text-xs text-[#050816] dark:text-[#F5F7FF] focus:outline-none focus:border-amber-400"
+                            className="w-full pl-8 pr-3 py-2 rounded-lg bg-white dark:bg-[#0D1318] border border-slate-300 dark:border-slate-800 text-xs text-[#091318] dark:text-[#ECF4F6] focus:outline-none focus:border-amber-400"
                           />
                         </div>
                       </div>
@@ -697,7 +697,7 @@ export function AccountAlertsDrawer({
                           type="checkbox"
                           checked={emailNotificationsEnabled}
                           onChange={(e) => setEmailNotificationsEnabled(e.target.checked)}
-                          className="rounded border-slate-700 bg-[#06080F] text-amber-500"
+                          className="rounded border-slate-700 bg-[#060A0D] text-amber-500"
                         />
                         Enable optional email risk notifications when threshold is exceeded
                       </label>

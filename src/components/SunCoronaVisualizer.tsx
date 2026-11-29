@@ -86,13 +86,13 @@ export function SunCoronaVisualizer({
           ctx.beginPath();
           ctx.arc(sx, sy, st.r, 0, Math.PI * 2);
           ctx.fillStyle = st.blueTint
-            ? `rgba(55, 191, 255, ${twinkle})`
-            : `rgba(245, 247, 255, ${twinkle})`;
+            ? `rgba(45, 212, 191, ${twinkle})`
+            : `rgba(236, 244, 246, ${twinkle})`;
           ctx.fill();
         }
       }
 
-      // Outer coronal plasma halo
+      // Outer coronal plasma halo (EUV teal-emerald + warm solar rim)
       const outerHalo = ctx.createRadialGradient(
         cx,
         cy,
@@ -101,10 +101,10 @@ export function SunCoronaVisualizer({
         cy,
         sunRadius * (1.95 + intensity * 0.28)
       );
-      outerHalo.addColorStop(0, 'rgba(255, 200, 87, 0.58)');
-      outerHalo.addColorStop(0.32, 'rgba(255, 117, 24, 0.30)');
-      outerHalo.addColorStop(0.68, 'rgba(255, 117, 24, 0.06)');
-      outerHalo.addColorStop(1, 'rgba(3, 4, 10, 0)');
+      outerHalo.addColorStop(0, 'rgba(45, 212, 191, 0.48)');
+      outerHalo.addColorStop(0.36, 'rgba(20, 184, 166, 0.24)');
+      outerHalo.addColorStop(0.7, 'rgba(249, 115, 22, 0.08)');
+      outerHalo.addColorStop(1, 'rgba(6, 10, 13, 0)');
       ctx.fillStyle = outerHalo;
       ctx.beginPath();
       ctx.arc(cx, cy, sunRadius * 2.15, 0, Math.PI * 2);
@@ -131,13 +131,13 @@ export function SunCoronaVisualizer({
         ctx.quadraticCurveTo(mx, my, ex, ey);
         ctx.strokeStyle =
           i % 3 === 0
-            ? `rgba(255, 200, 87, ${0.38 + intensity * 0.35})`
-            : `rgba(255, 117, 24, ${0.3 + intensity * 0.32})`;
+            ? `rgba(45, 212, 191, ${0.42 + intensity * 0.35})`
+            : `rgba(251, 146, 60, ${0.32 + intensity * 0.3})`;
         ctx.lineWidth = 1.4 + (i % 2) * 0.9;
         ctx.stroke();
       }
 
-      // Photosphere core
+      // Photosphere core (EUV spectral teal-gold corona)
       const coreGrad = ctx.createRadialGradient(
         cx - sunRadius * 0.22,
         cy - sunRadius * 0.22,
@@ -146,10 +146,10 @@ export function SunCoronaVisualizer({
         cy,
         sunRadius
       );
-      coreGrad.addColorStop(0, '#FFF8DF');
-      coreGrad.addColorStop(0.35, '#FFC857');
-      coreGrad.addColorStop(0.78, '#FF7518');
-      coreGrad.addColorStop(1, '#A63000');
+      coreGrad.addColorStop(0, '#ECFEFF');
+      coreGrad.addColorStop(0.32, '#5EEAD4');
+      coreGrad.addColorStop(0.72, '#0F766E');
+      coreGrad.addColorStop(1, '#082F36');
 
       ctx.beginPath();
       ctx.arc(cx, cy, sunRadius, 0, Math.PI * 2);
@@ -167,8 +167,8 @@ export function SunCoronaVisualizer({
         const gx = cx + Math.cos(ga) * gr;
         const gy = cy + Math.sin(ga * 0.8) * (gr * 0.65);
         const spot = ctx.createRadialGradient(gx, gy, 1, gx, gy, sunRadius * 0.24);
-        spot.addColorStop(0, 'rgba(255, 248, 210, 0.42)');
-        spot.addColorStop(1, 'rgba(255, 117, 24, 0)');
+        spot.addColorStop(0, g % 3 === 0 ? 'rgba(251, 191, 36, 0.42)' : 'rgba(153, 246, 228, 0.38)');
+        spot.addColorStop(1, 'rgba(13, 148, 136, 0)');
         ctx.fillStyle = spot;
         ctx.beginPath();
         ctx.arc(gx, gy, sunRadius * 0.24, 0, Math.PI * 2);
@@ -193,8 +193,8 @@ export function SunCoronaVisualizer({
         ctx.beginPath();
         ctx.arc(px, py, wp.size, 0, Math.PI * 2);
         ctx.fillStyle = wp.electric
-          ? `rgba(55, 191, 255, ${wp.alpha * fade * 0.7})`
-          : `rgba(255, 200, 87, ${wp.alpha * fade})`;
+          ? `rgba(251, 146, 60, ${wp.alpha * fade * 0.85})`
+          : `rgba(45, 212, 191, ${wp.alpha * fade})`;
         ctx.fill();
       }
 

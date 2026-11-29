@@ -29,19 +29,19 @@ function getRiskVisuals(riskLevel: RiskLevel) {
       };
     case 'High':
       return {
-        text: 'text-[#FF7518]',
+        text: 'text-teal-600 dark:text-teal-400',
         border: 'border-orange-300 dark:border-orange-700/70',
         bg: 'bg-orange-50 dark:bg-orange-950/30',
-        bar: 'bg-[#FF7518]',
+        bar: 'bg-teal-500',
         Icon: AlertTriangle,
         rangeNote: '35% – 64.9% model probability',
       };
     case 'Moderate':
       return {
-        text: 'text-amber-700 dark:text-[#FFC857]',
+        text: 'text-amber-700 dark:text-teal-300',
         border: 'border-amber-300 dark:border-amber-700/70',
         bg: 'bg-amber-50 dark:bg-amber-950/25',
-        bar: 'bg-[#FFC857]',
+        bar: 'bg-teal-400',
         Icon: Info,
         rangeNote: '15% – 34.9% model probability',
       };
@@ -119,10 +119,10 @@ export function PredictionRiskSection({
       <div className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-800/80 pb-6">
           <div className="space-y-2 max-w-2xl">
-            <p className="text-xs font-mono uppercase tracking-wider text-[#FF7518]">
+            <p className="text-xs font-mono uppercase tracking-wider text-teal-600 dark:text-teal-400">
               24-Hour M-Class+ Flare Forecast Engine
             </p>
-            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-[#F5F7FF] tracking-tight">
+            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-[#ECF4F6] tracking-tight">
               AI Prediction &amp; Risk Intelligence
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -136,7 +136,7 @@ export function PredictionRiskSection({
               type="button"
               onClick={handleRunLiveForecast}
               disabled={runningForecast}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-gradient-to-r from-[#FF7518] to-[#FFC857] text-[#03040A] text-xs font-semibold hover:brightness-105 disabled:opacity-60 transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-gradient-to-r from-[#14B8A6] to-[#2DD4BF] text-[#041014] text-xs font-semibold hover:brightness-105 disabled:opacity-60 transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Play className="w-3.5 h-3.5" />
               {runningForecast ? 'Scoring Live Telemetry...' : 'Run Live Forecast'}
@@ -144,22 +144,22 @@ export function PredictionRiskSection({
             <button
               type="button"
               onClick={onOpenAlerts}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 hover:border-[#FF7518] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white dark:bg-[#0D1318] border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 hover:border-teal-500 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Bell className="w-4 h-4 text-[#FF7518]" />
+              <Bell className="w-4 h-4 text-teal-600 dark:text-teal-400" />
               Configure Risk Alerts
             </button>
           </div>
         </div>
 
         {runFeedback && (
-          <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-lg px-4 py-2.5 text-xs font-mono text-slate-700 dark:text-slate-200">
+          <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-lg px-4 py-2.5 text-xs font-mono text-slate-700 dark:text-slate-200">
             {runFeedback}
           </div>
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-5 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-6 flex flex-col justify-between space-y-6">
+          <div className="lg:col-span-5 bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-lg p-6 flex flex-col justify-between space-y-6">
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
                 <span className="text-slate-500 dark:text-slate-400">
@@ -169,7 +169,7 @@ export function PredictionRiskSection({
                   className={
                     statusLabel === 'Ready'
                       ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
-                      : 'text-[#FFC857] font-semibold'
+                      : 'text-teal-300 font-semibold'
                   }
                 >
                   {statusLabel} · Obs {prediction.latestInputObservationTimestamp?.slice(11, 16) ?? prediction.modelUpdatedAt.slice(11, 16)} UTC
@@ -181,7 +181,7 @@ export function PredictionRiskSection({
                   <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">
                     AI Predicted M+ Probability
                   </p>
-                  <p className="font-mono text-5xl font-bold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
+                  <p className="font-mono text-5xl font-bold text-slate-900 dark:text-[#ECF4F6] tabular-nums">
                     {probPct.toFixed(1)}
                     <span className="text-2xl text-slate-400 ml-1">%</span>
                   </p>
@@ -209,9 +209,9 @@ export function PredictionRiskSection({
                     {(ciLow * 100).toFixed(1)}% – {(ciHigh * 100).toFixed(1)}%
                   </span>
                 </div>
-                <div className="relative h-3 bg-slate-100 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-full overflow-hidden">
+                <div className="relative h-3 bg-slate-100 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-full overflow-hidden">
                   <div
-                    className="absolute top-0 bottom-0 bg-[#FF7518]/25"
+                    className="absolute top-0 bottom-0 bg-teal-500/25"
                     style={{
                       left: `${Math.max(0, ciLow * 100)}%`,
                       width: `${Math.max(2, (ciHigh - ciLow) * 100)}%`,
@@ -250,7 +250,7 @@ export function PredictionRiskSection({
               </p>
             </div>
 
-            <div className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <div className="bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               <span className="font-semibold text-slate-900 dark:text-slate-200">
                 Threshold Notice:{' '}
               </span>
@@ -258,9 +258,9 @@ export function PredictionRiskSection({
             </div>
           </div>
 
-          <div className="lg:col-span-7 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-6 space-y-5">
+          <div className="lg:col-span-7 bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-lg p-6 space-y-5">
             <div>
-              <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#F5F7FF]">
+              <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#ECF4F6]">
                 Important Contributing Factors
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -289,9 +289,9 @@ export function PredictionRiskSection({
                         <span
                           className={
                             isElevating
-                              ? 'text-[#FF7518]'
+                              ? 'text-teal-600 dark:text-teal-400'
                               : isReducing
-                                ? 'text-sky-600 dark:text-[#37BFFF]'
+                                ? 'text-sky-600 dark:text-sky-500 dark:text-sky-400'
                                 : 'text-slate-400'
                           }
                         >
@@ -300,13 +300,13 @@ export function PredictionRiskSection({
                         </span>
                       </div>
                     </div>
-                    <div className="h-2 bg-slate-100 dark:bg-[#050816] border border-slate-200 dark:border-slate-800/80 rounded-full overflow-hidden">
+                    <div className="h-2 bg-slate-100 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800/80 rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full ${
                           isElevating
-                            ? 'bg-[#FF7518]'
+                            ? 'bg-teal-500'
                             : isReducing
-                              ? 'bg-[#37BFFF]'
+                              ? 'bg-sky-400'
                               : 'bg-slate-400 dark:bg-slate-600'
                         }`}
                         style={{ width: `${Math.max(4, pctWidth)}%` }}
@@ -329,7 +329,7 @@ export function PredictionRiskSection({
               <ul className="space-y-1.5 text-xs text-slate-600 dark:text-slate-400">
                 {evaluation.limitations.map((lim, idx) => (
                   <li key={idx} className="flex items-start gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#FF7518] shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" />
                     <span>{lim}</span>
                   </li>
                 ))}
@@ -341,9 +341,9 @@ export function PredictionRiskSection({
         {(evaluation.featureImportance?.length || modelHistory.length > 0) && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {evaluation.featureImportance && evaluation.featureImportance.length > 0 && (
-              <div className="lg:col-span-5 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-3">
+              <div className="lg:col-span-5 bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-3">
                 <div>
-                  <h3 className="font-display text-base font-semibold text-slate-900 dark:text-[#F5F7FF]">
+                  <h3 className="font-display text-base font-semibold text-slate-900 dark:text-[#ECF4F6]">
                     Global GBDT Feature Gain Importance
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -355,13 +355,13 @@ export function PredictionRiskSection({
                     <div key={item.feature} className="space-y-1">
                       <div className="flex items-center justify-between text-xs font-mono">
                         <span className="text-slate-700 dark:text-slate-200">{item.feature}</span>
-                        <span className="text-[#FF7518] dark:text-[#FFC857] tabular-nums">
+                        <span className="text-teal-700 dark:text-teal-400 tabular-nums">
                           {(item.importance * 100).toFixed(1)}%
                         </span>
                       </div>
-                      <div className="h-1.5 bg-slate-100 dark:bg-[#050816] rounded-full overflow-hidden">
+                      <div className="h-1.5 bg-slate-100 dark:bg-[#060A0D] rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-gradient-to-r from-[#FF7518] to-[#FFC857] rounded-full"
+                          className="h-full bg-gradient-to-r from-[#14B8A6] to-[#2DD4BF] rounded-full"
                           style={{ width: `${Math.max(4, item.importance * 100)}%` }}
                         />
                       </div>
@@ -371,10 +371,10 @@ export function PredictionRiskSection({
               </div>
             )}
 
-            <div className="lg:col-span-7 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-3">
+            <div className="lg:col-span-7 bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="font-display text-base font-semibold text-slate-900 dark:text-[#F5F7FF]">
+                  <h3 className="font-display text-base font-semibold text-slate-900 dark:text-[#ECF4F6]">
                     Live Model Prediction Log (/api/model/history)
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -384,7 +384,7 @@ export function PredictionRiskSection({
               </div>
               <div className="overflow-x-auto border border-slate-200 dark:border-slate-800/70 rounded-lg">
                 <table className="w-full text-left border-collapse text-xs">
-                  <thead className="bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 font-mono text-slate-500 dark:text-slate-400">
+                  <thead className="bg-slate-50 dark:bg-[#060A0D] border-b border-slate-200 dark:border-slate-800 font-mono text-slate-500 dark:text-slate-400">
                     <tr>
                       <th className="py-2 px-3">Timestamp UTC</th>
                       <th className="py-2 px-3 text-right">GBDT 24h</th>
@@ -405,7 +405,7 @@ export function PredictionRiskSection({
                       modelHistory.slice(0, 6).map((h) => (
                         <tr key={h.predictionTimestamp}>
                           <td className="py-2 px-3">{h.predictionTimestamp.slice(0, 16).replace('T', ' ')}</td>
-                          <td className="py-2 px-3 text-right text-[#FF7518] dark:text-[#FFC857] font-semibold">
+                          <td className="py-2 px-3 text-right text-teal-700 dark:text-teal-400 font-semibold">
                             {(h.probabilityMPlus24h * 100).toFixed(1)}%
                           </td>
                           <td className="py-2 px-3 text-right text-violet-600 dark:text-violet-400">
@@ -413,7 +413,7 @@ export function PredictionRiskSection({
                               ? `${(h.logRegProbability24h * 100).toFixed(1)}%`
                               : '—'}
                           </td>
-                          <td className="py-2 px-3 text-right text-sky-600 dark:text-[#37BFFF]">
+                          <td className="py-2 px-3 text-right text-sky-600 dark:text-sky-500 dark:text-sky-400">
                             {(h.persistenceBaseline24h * 100).toFixed(1)}%
                           </td>
                           <td className="py-2 px-3 font-sans">{h.riskCategory}</td>

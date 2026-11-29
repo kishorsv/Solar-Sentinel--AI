@@ -53,8 +53,8 @@ function formatShortUtc(iso: string, includeDate = false): string {
 
 function flareClassTone(letter: string): string {
   if (letter === 'X') return 'text-rose-600 dark:text-rose-400 font-semibold';
-  if (letter === 'M') return 'text-[#FF7518] font-semibold';
-  if (letter === 'C') return 'text-amber-600 dark:text-[#FFC857]';
+  if (letter === 'M') return 'text-orange-600 dark:text-orange-400 font-semibold';
+  if (letter === 'C') return 'text-amber-600 dark:text-amber-400';
   return 'text-slate-600 dark:text-slate-300';
 }
 
@@ -207,10 +207,10 @@ export function LiveMonitoringSection({
       {/* Header + Freshness & Refresh Controls */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-slate-200 dark:border-slate-800/80 pb-6">
         <div className="space-y-2 max-w-2xl">
-          <p className="text-xs font-mono uppercase tracking-wider text-[#FF7518]">
+          <p className="text-xs font-mono uppercase tracking-wider text-teal-600 dark:text-teal-400">
             Observed Space Weather Telemetry
           </p>
-          <h2 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-[#F5F7FF] tracking-tight">
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-[#ECF4F6] tracking-tight">
             NOAA GOES X-Ray Flux &amp; NASA DONKI Monitoring
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -224,14 +224,14 @@ export function LiveMonitoringSection({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 text-xs font-mono text-slate-700 dark:text-slate-300 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2">
-            <Clock className="w-3.5 h-3.5 text-[#FF7518] shrink-0" />
+          <div className="flex items-center gap-2 text-xs font-mono text-slate-700 dark:text-slate-300 bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2">
+            <Clock className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0" />
             <span className="whitespace-nowrap">
               {syncTime ? `Synced UTC ${formatShortUtc(syncTime, true)}` : 'Syncing...'}
             </span>
           </div>
 
-          <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-lg">
+          <div className="flex items-center gap-1 p-1 bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-lg">
             {[
               { label: '60s', val: 60 },
               { label: '5m', val: 300 },
@@ -243,7 +243,7 @@ export function LiveMonitoringSection({
                 onClick={() => onChangeAutoRefresh(opt.val)}
                 className={`px-2.5 py-1 text-xs font-mono rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   autoRefreshSec === opt.val
-                    ? 'bg-[#FF7518] text-[#03040A] font-semibold'
+                    ? 'bg-teal-500 text-[#041014] font-semibold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
@@ -256,7 +256,7 @@ export function LiveMonitoringSection({
             type="button"
             onClick={onManualRefresh}
             disabled={refreshing}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 hover:border-[#FF7518] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white dark:bg-[#0D1318] border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 hover:border-teal-500 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
             {refreshing ? 'Refreshing' : 'Refresh Now'}
@@ -291,7 +291,7 @@ export function LiveMonitoringSection({
       {isCachedOrStale && (
         <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700/60 rounded-lg p-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 text-xs text-amber-900 dark:text-amber-200">
-            <AlertCircle className="w-4 h-4 text-[#FF7518] shrink-0" />
+            <AlertCircle className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
             <span>
               Cached or stale observation detected — original observation timestamp:{' '}
               <span className="font-mono font-semibold">
@@ -303,7 +303,7 @@ export function LiveMonitoringSection({
           <button
             type="button"
             onClick={onManualRefresh}
-            className="text-xs font-semibold text-[#FF7518] underline whitespace-nowrap shrink-0 cursor-pointer"
+            className="text-xs font-semibold text-teal-600 dark:text-teal-400 underline whitespace-nowrap shrink-0 cursor-pointer"
           >
             Retry Now
           </button>
@@ -319,7 +319,7 @@ export function LiveMonitoringSection({
             return (
               <div
                 key={src.name}
-                className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-3.5 space-y-1"
+                className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-lg p-3.5 space-y-1"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-medium text-slate-800 dark:text-slate-200 truncate">
@@ -330,7 +330,7 @@ export function LiveMonitoringSection({
                       isLive
                         ? 'text-emerald-600 dark:text-emerald-400'
                         : isCached
-                          ? 'text-amber-600 dark:text-[#FFC857]'
+                          ? 'text-amber-600 dark:text-teal-300'
                           : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
@@ -355,20 +355,20 @@ export function LiveMonitoringSection({
         <div className="space-y-6 animate-pulse">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-28 bg-slate-200 dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800 rounded-lg" />
+              <div key={i} className="h-28 bg-slate-200 dark:bg-[#0D1318] border border-slate-300 dark:border-slate-800 rounded-lg" />
             ))}
           </div>
-          <div className="h-80 bg-slate-200 dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800 rounded-lg" />
+          <div className="h-80 bg-slate-200 dark:bg-[#0D1318] border border-slate-300 dark:border-slate-800 rounded-lg" />
         </div>
       ) : (
         <>
           {/* 4-Column Live Observation Metrics */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-1.5">
+            <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-1.5">
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Latest Long X-Ray Flux (0.1–0.8 nm)
               </p>
-              <p className="font-mono text-2xl font-semibold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
+              <p className="font-mono text-2xl font-semibold text-slate-900 dark:text-[#ECF4F6] tabular-nums">
                 {displayLongFlux !== null ? displayLongFlux.toExponential(2) : 'N/A'}
                 {displayLongFlux !== null && (
                   <span className="text-xs text-slate-400 font-normal ml-1.5">W/m²</span>
@@ -376,18 +376,18 @@ export function LiveMonitoringSection({
               </p>
               <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
                 Class{' '}
-                <span className="text-[#FF7518] dark:text-[#FFC857] font-semibold">
+                <span className="text-teal-700 dark:text-teal-400 font-semibold">
                   {displayClass}
                 </span>{' '}
                 · GOES-{displaySatellite ?? 'N/A'}
               </p>
             </div>
 
-            <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-1.5">
+            <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-1.5">
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Short Channel (0.05–0.4 nm) &amp; Time
               </p>
-              <p className="font-mono text-2xl font-semibold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
+              <p className="font-mono text-2xl font-semibold text-slate-900 dark:text-[#ECF4F6] tabular-nums">
                 {displayShortFlux !== null ? displayShortFlux.toExponential(2) : 'N/A'}
                 {displayShortFlux !== null && (
                   <span className="text-xs text-slate-400 font-normal ml-1.5">W/m²</span>
@@ -399,13 +399,13 @@ export function LiveMonitoringSection({
               </p>
             </div>
 
-            <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-1.5">
+            <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-1.5">
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 M-Class &amp; X-Class Flare Counts
               </p>
               <div className="flex items-baseline gap-4 font-mono tabular-nums">
                 <div>
-                  <span className="text-2xl font-bold text-[#FF7518]">{mClassCount}</span>
+                  <span className="text-2xl font-bold text-teal-600 dark:text-teal-400">{mClassCount}</span>
                   <span className="text-xs text-slate-400 ml-1">M-Class</span>
                 </div>
                 <div>
@@ -418,11 +418,11 @@ export function LiveMonitoringSection({
               </p>
             </div>
 
-            <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-1.5">
+            <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-1.5">
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 NOAA Radio Blackout Scale &amp; Regions
               </p>
-              <p className="font-mono text-2xl font-semibold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
+              <p className="font-mono text-2xl font-semibold text-slate-900 dark:text-[#ECF4F6] tabular-nums">
                 R{data?.currentFlux.rScaleCurrent ?? 0}
                 <span className="text-xs text-slate-400 font-normal ml-1.5 capitalize">
                   {data?.currentFlux.rScaleText ?? 'none'}
@@ -436,10 +436,10 @@ export function LiveMonitoringSection({
           </div>
 
           {/* Live Dual-Channel X-Ray Flux Chart */}
-          <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
+          <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#F5F7FF]">
+                <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#ECF4F6]">
                   Live GOES-{displaySatellite ?? 18} X-Ray Flux Time-Series
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -451,13 +451,13 @@ export function LiveMonitoringSection({
                 </p>
               </div>
 
-              <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg self-start">
+              <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-lg self-start">
                 <button
                   type="button"
                   onClick={() => setFluxWindow('24h')}
                   className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     fluxWindow === '24h'
-                      ? 'bg-[#FF7518] text-[#03040A] font-semibold'
+                      ? 'bg-teal-500 text-[#041014] font-semibold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
@@ -468,7 +468,7 @@ export function LiveMonitoringSection({
                   onClick={() => setFluxWindow('7d')}
                   className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     fluxWindow === '7d'
-                      ? 'bg-[#FF7518] text-[#03040A] font-semibold'
+                      ? 'bg-teal-500 text-[#041014] font-semibold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
@@ -501,17 +501,17 @@ export function LiveMonitoringSection({
                         if (!active || !payload || !payload.length) return null;
                         const pt = payload[0].payload;
                         return (
-                          <div className="bg-[#03040A] border border-slate-700 rounded-lg p-3 text-xs font-mono space-y-1 shadow-xl text-slate-100">
+                          <div className="bg-[#05080B] border border-slate-700 rounded-lg p-3 text-xs font-mono space-y-1 shadow-xl text-slate-100">
                             <div className="text-slate-300">
                               {pt.timeTag.replace('T', ' ').slice(0, 19)} UTC
                             </div>
-                            <div className="text-[#FFC857]">
+                            <div className="text-teal-300">
                               0.1–0.8 nm:{' '}
                               {pt.longFlux !== null
                                 ? `${Number(pt.longFlux).toExponential(2)} W/m² (${pt.flareClass})`
                                 : 'Missing'}
                             </div>
-                            <div className="text-[#37BFFF]">
+                            <div className="text-sky-500 dark:text-sky-400">
                               0.05–0.4 nm:{' '}
                               {pt.shortFlux !== null
                                 ? `${Number(pt.shortFlux).toExponential(2)} W/m²`
@@ -526,17 +526,17 @@ export function LiveMonitoringSection({
                     />
                     <ReferenceLine
                       y={1e-6}
-                      stroke="#FFC857"
+                      stroke="#2DD4BF"
                       strokeDasharray="4 4"
                       strokeOpacity={0.45}
-                      label={{ value: 'C1', position: 'insideTopRight', fill: '#FFC857', fontSize: 10 }}
+                      label={{ value: 'C1', position: 'insideTopRight', fill: '#2DD4BF', fontSize: 10 }}
                     />
                     <ReferenceLine
                       y={1e-5}
-                      stroke="#FF7518"
+                      stroke="#14B8A6"
                       strokeDasharray="4 4"
                       strokeOpacity={0.65}
-                      label={{ value: 'M1', position: 'insideTopRight', fill: '#FF7518', fontSize: 10 }}
+                      label={{ value: 'M1', position: 'insideTopRight', fill: '#14B8A6', fontSize: 10 }}
                     />
                     <ReferenceLine
                       y={1e-4}
@@ -549,7 +549,7 @@ export function LiveMonitoringSection({
                       type="monotone"
                       dataKey="longFlux"
                       name="0.1–0.8 nm (Long)"
-                      stroke="#FF7518"
+                      stroke="#14B8A6"
                       strokeWidth={1.8}
                       dot={false}
                       connectNulls={false}
@@ -559,7 +559,7 @@ export function LiveMonitoringSection({
                       type="monotone"
                       dataKey="shortFlux"
                       name="0.05–0.4 nm (Short)"
-                      stroke="#37BFFF"
+                      stroke="#38BDF8"
                       strokeWidth={1.2}
                       strokeOpacity={0.8}
                       dot={false}
@@ -574,11 +574,11 @@ export function LiveMonitoringSection({
 
           {/* Solar Flare Events (NASA DONKI + NOAA Attribution) & Active Regions Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-7 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
+            <div className="lg:col-span-7 bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
               <div className="flex flex-col gap-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#F5F7FF]">
+                    <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#ECF4F6]">
                       Solar Flare Event History
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -590,7 +590,7 @@ export function LiveMonitoringSection({
 
                   {flareDateRange && onChangeFlareDateRange && (
                     <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-                      <Calendar className="w-3.5 h-3.5 text-[#FF7518]" />
+                      <Calendar className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                       <input
                         type="date"
                         aria-label="Flare start date"
@@ -602,7 +602,7 @@ export function LiveMonitoringSection({
                             startDate: e.target.value,
                           })
                         }
-                        className="px-2 py-1 rounded bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800"
+                        className="px-2 py-1 rounded bg-slate-50 dark:bg-[#060A0D] border border-slate-300 dark:border-slate-800"
                       />
                       <span className="text-slate-400">→</span>
                       <input
@@ -616,7 +616,7 @@ export function LiveMonitoringSection({
                             endDate: e.target.value,
                           })
                         }
-                        className="px-2 py-1 rounded bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800"
+                        className="px-2 py-1 rounded bg-slate-50 dark:bg-[#060A0D] border border-slate-300 dark:border-slate-800"
                       />
                     </div>
                   )}
@@ -630,10 +630,10 @@ export function LiveMonitoringSection({
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Filter class, location, region..."
-                      className="pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 rounded-md text-slate-900 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-[#FF7518] w-48"
+                      className="pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-[#060A0D] border border-slate-300 dark:border-slate-800 rounded-md text-slate-900 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-teal-500 w-48"
                     />
                   </div>
-                  <div className="flex items-center gap-1 p-0.5 bg-slate-100 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-md">
+                  <div className="flex items-center gap-1 p-0.5 bg-slate-100 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-md">
                     {(['ALL', 'C+', 'M+', 'X'] as const).map((tab) => (
                       <button
                         key={tab}
@@ -641,7 +641,7 @@ export function LiveMonitoringSection({
                         onClick={() => setFlareFilter(tab)}
                         className={`px-2.5 py-1 text-xs font-mono rounded transition-colors cursor-pointer ${
                           flareFilter === tab
-                            ? 'bg-[#FF7518] text-[#03040A] font-semibold'
+                            ? 'bg-teal-500 text-[#041014] font-semibold'
                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                         }`}
                       >
@@ -654,7 +654,7 @@ export function LiveMonitoringSection({
 
               <div className="overflow-x-auto max-h-[340px] overflow-y-auto border border-slate-200 dark:border-slate-800/70 rounded-lg">
                 <table className="w-full text-left border-collapse text-xs">
-                  <thead className="sticky top-0 bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono">
+                  <thead className="sticky top-0 bg-slate-50 dark:bg-[#060A0D] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono">
                     <tr>
                       <th className="py-2.5 px-3 font-medium">Peak / Begin UTC</th>
                       <th className="py-2.5 px-3 font-medium">Class</th>
@@ -682,7 +682,7 @@ export function LiveMonitoringSection({
                           key={fl.id}
                           className={`hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors ${
                             fl.classLetter === 'M' || fl.classLetter === 'X'
-                              ? 'bg-[#FF7518]/5'
+                              ? 'bg-teal-500/5'
                               : ''
                           }`}
                         >
@@ -709,9 +709,9 @@ export function LiveMonitoringSection({
               </div>
             </div>
 
-            <div className="lg:col-span-5 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
+            <div className="lg:col-span-5 bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
               <div>
-                <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#F5F7FF]">
+                <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#ECF4F6]">
                   Active Solar Regions
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -721,7 +721,7 @@ export function LiveMonitoringSection({
 
               <div className="overflow-x-auto max-h-[340px] overflow-y-auto border border-slate-200 dark:border-slate-800/70 rounded-lg">
                 <table className="w-full text-left border-collapse text-xs">
-                  <thead className="sticky top-0 bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono">
+                  <thead className="sticky top-0 bg-slate-50 dark:bg-[#060A0D] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono">
                     <tr>
                       <th className="py-2.5 px-3 font-medium">Region</th>
                       <th className="py-2.5 px-3 font-medium">Loc</th>
@@ -749,7 +749,7 @@ export function LiveMonitoringSection({
                           <td
                             className={`py-2 px-3 whitespace-nowrap ${
                               /G|D/i.test(reg.magClass)
-                                ? 'text-[#FF7518] dark:text-[#FFC857] font-semibold'
+                                ? 'text-teal-700 dark:text-teal-400 font-semibold'
                                 : 'text-slate-600 dark:text-slate-300'
                             }`}
                           >

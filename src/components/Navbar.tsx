@@ -10,8 +10,8 @@ interface NavbarProps {
 
 const LANDING_LINKS = [
   { label: 'Activity', href: '#live-overview' },
+  { label: 'Models', href: '#model-benchmark' },
   { label: 'Mission', href: '#why-it-matters' },
-  { label: 'AI Model', href: '#ai-explanation' },
   { label: 'Events', href: '#historical-events' },
   { label: 'Architecture', href: '#architecture' },
 ];
@@ -20,23 +20,23 @@ export function Navbar({ onLaunchDashboard, onOpenAuth, userLabel, userPhotoUrl 
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#F5F7FF]/90 dark:bg-[#03040A]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/80">
+    <header className="sticky top-0 z-40 w-full bg-[#F2F6F7]/92 dark:bg-[#060A0D]/92 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800/80">
       <div className="max-w-[1320px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
           href="#landing-hero"
-          className="font-display text-lg font-semibold tracking-tight text-[#050816] dark:text-[#F5F7FF] whitespace-nowrap shrink-0 hover:text-[#FF7518] transition-colors"
+          className="font-display text-lg font-semibold tracking-tight text-[#091318] dark:text-[#ECF4F6] whitespace-nowrap shrink-0 hover:text-teal-600 dark:hover:text-teal-400 transition-colors"
         >
           Solar Sentinel AI
         </a>
 
-        {/* Zone 2: 5 concise single-line text nav links */}
+        {/* Zone 2: 5 concise single-line text nav links + account trigger */}
         <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600 dark:text-slate-300">
           {LANDING_LINKS.map((link) => (
             <a
               key={link.href}
               href={link.href}
-              className="whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-[#FF7518] hover:text-[#050816] dark:hover:text-[#F5F7FF] transition-colors"
+              className="whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-teal-500 dark:hover:border-teal-400 hover:text-[#091318] dark:hover:text-[#ECF4F6] transition-colors"
             >
               {link.label}
             </a>
@@ -44,12 +44,13 @@ export function Navbar({ onLaunchDashboard, onOpenAuth, userLabel, userPhotoUrl 
           <button
             type="button"
             onClick={onOpenAuth}
-            className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-[#37BFFF] hover:text-[#050816] dark:hover:text-[#F5F7FF] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 py-1 border-b border-transparent hover:border-sky-500 dark:hover:border-sky-400 hover:text-[#091318] dark:hover:text-[#ECF4F6] transition-colors cursor-pointer"
           >
             {userPhotoUrl && (
               <img
                 src={userPhotoUrl}
                 alt={userLabel || 'User avatar'}
+                referrerPolicy="no-referrer"
                 className="w-5 h-5 rounded-full object-cover border border-slate-300 dark:border-slate-700"
               />
             )}
@@ -62,16 +63,16 @@ export function Navbar({ onLaunchDashboard, onOpenAuth, userLabel, userPhotoUrl 
           <button
             type="button"
             onClick={onLaunchDashboard}
-            className="hidden md:inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap shrink-0 bg-gradient-to-r from-[#FF7518] to-[#FFC857] text-[#03040A] hover:brightness-105 transition-all cursor-pointer"
+            className="hidden md:inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap shrink-0 bg-gradient-to-r from-[#14B8A6] to-[#2DD4BF] text-[#041014] hover:brightness-105 transition-all cursor-pointer"
           >
-            Explore Intelligence
+            Open Command Center
           </button>
 
           <button
             type="button"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-300 dark:border-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-[#0B1026] transition-colors"
+            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-300 dark:border-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-[#0D1318] transition-colors"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -79,13 +80,13 @@ export function Navbar({ onLaunchDashboard, onOpenAuth, userLabel, userPhotoUrl 
       </div>
 
       {mobileOpen && (
-        <div className="md:hidden bg-white dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 px-4 py-4 space-y-2">
+        <div className="md:hidden bg-white dark:bg-[#090E12] border-b border-slate-200 dark:border-slate-800 px-4 py-4 space-y-2">
           {LANDING_LINKS.map((link) => (
             <a
               key={link.href}
               href={link.href}
               onClick={() => setMobileOpen(false)}
-              className="block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0B1026]"
+              className="block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#121B22]"
             >
               {link.label}
             </a>
@@ -96,12 +97,13 @@ export function Navbar({ onLaunchDashboard, onOpenAuth, userLabel, userPhotoUrl 
               setMobileOpen(false);
               onOpenAuth();
             }}
-            className="w-full flex items-center gap-2 text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#0B1026]"
+            className="w-full flex items-center gap-2 text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#121B22]"
           >
             {userPhotoUrl && (
               <img
                 src={userPhotoUrl}
                 alt={userLabel || 'User avatar'}
+                referrerPolicy="no-referrer"
                 className="w-5 h-5 rounded-full object-cover"
               />
             )}
@@ -113,9 +115,9 @@ export function Navbar({ onLaunchDashboard, onOpenAuth, userLabel, userPhotoUrl 
               setMobileOpen(false);
               onLaunchDashboard();
             }}
-            className="w-full mt-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-gradient-to-r from-[#FF7A18] to-[#FFC857] text-[#03040A]"
+            className="w-full mt-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-gradient-to-r from-[#14B8A6] to-[#2DD4BF] text-[#041014]"
           >
-            Explore Intelligence
+            Open Command Center
           </button>
         </div>
       )}

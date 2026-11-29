@@ -18,10 +18,10 @@ function tierBadgeClass(tier: string): string {
     case 'Severe':
       return 'bg-rose-500/15 text-rose-500 border-rose-500/35';
     case 'High':
-      return 'bg-[#FF7518]/15 text-[#FF7518] border-[#FF7518]/35';
+      return 'bg-teal-500/15 text-teal-600 dark:text-teal-400 border-teal-500/35';
     case 'Elevated':
     case 'Moderate':
-      return 'bg-[#FFC857]/15 text-[#FFC857] border-[#FFC857]/35';
+      return 'bg-teal-400/15 text-teal-300 border-teal-400/35';
     case 'Unavailable':
       return 'bg-slate-500/15 text-slate-400 border-slate-500/35';
     default:
@@ -54,7 +54,7 @@ export function ImpactIntelligenceSection({
     <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
         <div className="space-y-1 max-w-3xl">
-          <p className="text-xs font-mono uppercase tracking-wider text-[#FF7518]">
+          <p className="text-xs font-mono uppercase tracking-wider text-teal-600 dark:text-teal-400">
             Multi-Regime Space Weather Assessment
           </p>
           <h2 className="font-display text-2xl font-semibold">
@@ -71,7 +71,7 @@ export function ImpactIntelligenceSection({
           type="button"
           onClick={onRefresh}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1026] text-xs font-semibold hover:border-[#FF7518] cursor-pointer self-start"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0D1318] text-xs font-semibold hover:border-teal-500 cursor-pointer self-start"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           Sync Space Weather Feeds
@@ -96,11 +96,11 @@ export function ImpactIntelligenceSection({
           {(spaceWeather?.physicalRegimes ?? []).map((reg) => (
             <div
               key={reg.id}
-              className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-3"
+              className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-3"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="text-xs font-mono text-[#37BFFF]">{reg.scaleLabel}</div>
+                  <div className="text-xs font-mono text-sky-500 dark:text-sky-400">{reg.scaleLabel}</div>
                   <h4 className="font-display text-base font-semibold mt-0.5">{reg.title}</h4>
                 </div>
                 <span
@@ -112,10 +112,10 @@ export function ImpactIntelligenceSection({
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-lg p-3">
                 <div>
                   <div className="text-[10px] text-slate-400 font-sans">Primary Measurement</div>
-                  <div className="text-[#FF7518] dark:text-[#FFC857] font-semibold mt-0.5">
+                  <div className="text-teal-700 dark:text-teal-400 font-semibold mt-0.5">
                     {reg.primaryMetric}
                   </div>
                 </div>
@@ -138,7 +138,7 @@ export function ImpactIntelligenceSection({
                   </span>
                 </div>
                 <div className="flex items-start gap-1.5 text-slate-500 dark:text-slate-400">
-                  <Info className="w-3.5 h-3.5 text-[#37BFFF] shrink-0 mt-0.5" />
+                  <Info className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400 shrink-0 mt-0.5" />
                   <span>{reg.limitations}</span>
                 </div>
               </div>
@@ -164,11 +164,11 @@ export function ImpactIntelligenceSection({
             return (
               <div
                 key={sec.id}
-                className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-3"
+                className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-3"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <Icon className="w-5 h-5 text-[#FF7518] shrink-0" />
+                    <Icon className="w-5 h-5 text-teal-600 dark:text-teal-400 shrink-0" />
                     <div>
                       <h4 className="font-display text-base font-semibold">{sec.sector}</h4>
                       <div className="text-[11px] font-mono text-slate-400">{sec.confidence}</div>
@@ -183,8 +183,8 @@ export function ImpactIntelligenceSection({
                   </span>
                 </div>
 
-                <div className="text-xs bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-1">
-                  <div className="font-mono text-[11px] text-[#37BFFF]">
+                <div className="text-xs bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-1">
+                  <div className="font-mono text-[11px] text-sky-500 dark:text-sky-400">
                     Drivers: {sec.primaryDrivers.join(' · ')}
                   </div>
                   <div className="text-slate-700 dark:text-slate-200">{sec.observedEvidence}</div>
@@ -202,7 +202,7 @@ export function ImpactIntelligenceSection({
                     </span>
                   </div>
                   <div className="flex items-start gap-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5 text-[#FFC857] shrink-0 mt-0.5" />
+                    <AlertTriangle className="w-3.5 h-3.5 text-teal-300 shrink-0 mt-0.5" />
                     <span>{sec.limitationNote}</span>
                   </div>
                 </div>

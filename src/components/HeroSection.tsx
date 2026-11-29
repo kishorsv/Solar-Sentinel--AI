@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 import { ArrowRight, Activity, ShieldAlert, TrendingUp } from 'lucide-react';
 import { SolarParticlesCanvas } from './SolarParticlesCanvas';
 import type { SolarTelemetryResponse } from '../types/solar';
+import heroObservatoryImg from '../assets/images/hero_solar_observatory_1795934334465.jpg';
 
 interface HeroSectionProps {
   data: SolarTelemetryResponse | null;
@@ -21,27 +22,30 @@ export function HeroSection({ data, loading }: HeroSectionProps) {
       : riskLabel === 'High'
         ? 'text-orange-400'
         : riskLabel === 'Moderate'
-          ? 'text-amber-300'
-          : 'text-emerald-400';
+          ? 'text-amber-400'
+          : 'text-teal-400';
 
   return (
-    <section id="home" className="relative overflow-hidden border-b border-slate-800/80">
+    <section id="home" className="relative overflow-hidden border-b border-slate-800/80 bg-[#05080B]">
       {/* Full-bleed solar/magnetosphere background artwork */}
-      <div className="relative min-h-[78vh] flex items-center">
+      <div className="relative min-h-[78vh] flex items-center bg-gradient-to-br from-[#060A0D] via-[#0B181E] to-[#121619]">
         <img
-          src="/assets/aistudio/Screenshot_2026-11-18_182821_5fb91e79.png"
-          alt="Solar flare plasma arcs streaming toward Earth magnetosphere and orbital satellite"
+          src={heroObservatoryImg}
+          alt="Earth nightside aurora ribbons and GOES weather satellite facing an active solar corona limb"
           referrerPolicy="no-referrer"
-          className="absolute inset-0 w-full h-full object-cover object-center"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-70"
+          onError={(e) => {
+            e.currentTarget.style.display = 'none';
+          }}
         />
         {/* Measured contrast scrim ensuring > 4.5:1 text legibility */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#06080F]/95 via-[#06080F]/80 to-[#06080F]/45"
+          className="absolute inset-0 bg-gradient-to-r from-[#05080B]/95 via-[#060A0D]/80 to-[#060A0D]/35"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#06080F] via-transparent to-[#06080F]/40"
+          className="absolute inset-0 bg-gradient-to-t from-[#060A0D] via-transparent to-[#05080B]/45"
         />
         <SolarParticlesCanvas />
 
@@ -52,7 +56,7 @@ export function HeroSection({ data, loading }: HeroSectionProps) {
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             className="max-w-2xl space-y-6"
           >
-            <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-amber-300/90">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-teal-300">
               <span>STARFORGE SW-2</span>
               <span aria-hidden="true" className="text-slate-600">·</span>
               <span>NOAA GOES-18 X-Ray Telemetry</span>
@@ -60,7 +64,7 @@ export function HeroSection({ data, loading }: HeroSectionProps) {
               <span>24-Hour M-Class+ Forecast</span>
             </div>
 
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight text-slate-50 leading-[1.08] [text-wrap:balance]">
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight text-[#ECF4F6] leading-[1.08] [text-wrap:balance]">
               Predict Solar Activity. Protect Our Connected World.
             </h1>
 
@@ -73,14 +77,14 @@ export function HeroSection({ data, loading }: HeroSectionProps) {
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <a
                 href="#ai-predictions"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-amber-500 text-slate-950 font-semibold text-sm hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-gradient-to-r from-[#14B8A6] to-[#2DD4BF] text-[#041014] font-semibold text-sm hover:brightness-110 transition-all whitespace-nowrap shrink-0"
               >
                 Launch Intelligence Dashboard
                 <ArrowRight className="w-4 h-4" />
               </a>
               <a
                 href="#live-monitoring"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#0F1623]/85 backdrop-blur-md border border-slate-700/80 text-slate-100 font-medium text-sm hover:border-amber-400/60 hover:bg-[#131C2E] transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#0D1318]/85 backdrop-blur-md border border-slate-700/80 text-[#ECF4F6] font-medium text-sm hover:border-teal-400/70 hover:bg-[#121C22] transition-colors whitespace-nowrap shrink-0"
               >
                 Explore Live Data
               </a>
@@ -90,14 +94,14 @@ export function HeroSection({ data, loading }: HeroSectionProps) {
       </div>
 
       {/* Full-width 4-column live telemetry summary row anchored below hero split */}
-      <div className="bg-[#080C16] border-t border-slate-800/80">
+      <div className="bg-[#060A0D] border-t border-slate-800/80">
         <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-[#0F1623] border border-slate-800/90 rounded-lg p-4 space-y-1.5">
+          <div className="bg-[#0D1318] border border-slate-800/90 rounded-lg p-4 space-y-1.5">
             <div className="flex items-center justify-between text-xs text-slate-400">
               <span>Live Observation · GOES-{currentFlux?.satellite ?? 18}</span>
-              <Activity className="w-3.5 h-3.5 text-amber-400" />
+              <Activity className="w-3.5 h-3.5 text-teal-400" />
             </div>
-            <div className="font-mono text-2xl font-semibold text-slate-100 tabular-nums">
+            <div className="font-mono text-2xl font-semibold text-[#ECF4F6] tabular-nums">
               {loading && !currentFlux
                 ? 'Loading...'
                 : currentFlux
@@ -106,16 +110,16 @@ export function HeroSection({ data, loading }: HeroSectionProps) {
               <span className="text-xs text-slate-400 font-normal">W/m²</span>
             </div>
             <div className="text-xs font-mono text-slate-400">
-              Current class: <span className="text-amber-300 font-semibold">{currentFlux?.flareClass ?? '—'}</span>
+              Current class: <span className="text-teal-300 font-semibold">{currentFlux?.flareClass ?? '—'}</span>
             </div>
           </div>
 
-          <div className="bg-[#0F1623] border border-slate-800/90 rounded-lg p-4 space-y-1.5">
+          <div className="bg-[#0D1318] border border-slate-800/90 rounded-lg p-4 space-y-1.5">
             <div className="flex items-center justify-between text-xs text-slate-400">
               <span>AI 24h Forecast · P(M/X Flare)</span>
-              <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
+              <ShieldAlert className="w-3.5 h-3.5 text-teal-400" />
             </div>
-            <div className="font-mono text-2xl font-semibold text-slate-100 tabular-nums">
+            <div className="font-mono text-2xl font-semibold text-[#ECF4F6] tabular-nums">
               {loading && !prediction ? 'Loading...' : `${probPct}%`}
             </div>
             <div className="text-xs font-mono">
@@ -124,12 +128,12 @@ export function HeroSection({ data, loading }: HeroSectionProps) {
             </div>
           </div>
 
-          <div className="bg-[#0F1623] border border-slate-800/90 rounded-lg p-4 space-y-1.5">
+          <div className="bg-[#0D1318] border border-slate-800/90 rounded-lg p-4 space-y-1.5">
             <div className="flex items-center justify-between text-xs text-slate-400">
               <span>Holdout Brier Score (vs Pers.)</span>
               <TrendingUp className="w-3.5 h-3.5 text-sky-400" />
             </div>
-            <div className="font-mono text-2xl font-semibold text-slate-100 tabular-nums">
+            <div className="font-mono text-2xl font-semibold text-[#ECF4F6] tabular-nums">
               {evaluation ? evaluation.aiMetrics.brierScore.toFixed(3) : '—'}
               <span className="text-xs text-slate-400 font-normal ml-1.5">
                 vs {evaluation ? evaluation.persistenceMetrics.brierScore.toFixed(3) : '—'}
@@ -137,7 +141,7 @@ export function HeroSection({ data, loading }: HeroSectionProps) {
             </div>
             <div className="text-xs font-mono text-slate-400">
               Skill:{' '}
-              <span className="text-sky-300">
+              <span className="text-sky-400">
                 {evaluation?.aiMetrics.brierSkillScore !== undefined
                   ? `${(evaluation.aiMetrics.brierSkillScore * 100).toFixed(1)}%`
                   : '—'}
@@ -145,12 +149,12 @@ export function HeroSection({ data, loading }: HeroSectionProps) {
             </div>
           </div>
 
-          <div className="bg-[#0F1623] border border-slate-800/90 rounded-lg p-4 space-y-1.5">
+          <div className="bg-[#0D1318] border border-slate-800/90 rounded-lg p-4 space-y-1.5">
             <div className="flex items-center justify-between text-xs text-slate-400">
               <span>True Skill Statistic (TSS)</span>
-              <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
+              <TrendingUp className="w-3.5 h-3.5 text-teal-400" />
             </div>
-            <div className="font-mono text-2xl font-semibold text-slate-100 tabular-nums">
+            <div className="font-mono text-2xl font-semibold text-[#ECF4F6] tabular-nums">
               {evaluation ? evaluation.aiMetrics.tss.toFixed(3) : '—'}
               <span className="text-xs text-slate-400 font-normal ml-1.5">
                 vs {evaluation ? evaluation.persistenceMetrics.tss.toFixed(3) : '—'}

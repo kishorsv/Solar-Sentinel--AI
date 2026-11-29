@@ -340,7 +340,7 @@ function SolarSentinelShell() {
   const userPhotoUrl = profile?.photoURL || user?.photoURL || null;
 
   return (
-    <div className="min-h-screen bg-[#F5F7FF] dark:bg-[#050816] text-[#050816] dark:text-[#F5F7FF]">
+    <div className="min-h-screen bg-[#F2F6F7] dark:bg-[#060A0D] text-[#091318] dark:text-[#ECF4F6]">
       {viewMode === 'landing' ? (
         <>
           <Navbar

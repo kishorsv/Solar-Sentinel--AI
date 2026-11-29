@@ -114,7 +114,7 @@ export function AdminMonitorSection({
   if (!isAdmin) {
     return (
       <div className="max-w-[780px] mx-auto px-4 sm:px-6 py-10">
-        <div className="bg-white dark:bg-[#0B1026] border border-rose-300 dark:border-rose-800/70 rounded-xl p-8 space-y-4">
+        <div className="bg-white dark:bg-[#0D1318] border border-rose-300 dark:border-rose-800/70 rounded-xl p-8 space-y-4">
           <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400">
             <Lock className="w-6 h-6" />
             <h2 className="font-display text-xl font-semibold">
@@ -157,7 +157,7 @@ export function AdminMonitorSection({
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
         <div className="space-y-1.5">
-          <p className="text-xs font-mono uppercase tracking-wider text-[#FF7518]">
+          <p className="text-xs font-mono uppercase tracking-wider text-teal-600 dark:text-teal-400">
             Restricted RBAC Command Center · Verified Admin ({user.email})
           </p>
           <h2 className="font-display text-2xl font-semibold">
@@ -174,7 +174,7 @@ export function AdminMonitorSection({
             type="button"
             onClick={loadArchivesAndMetrics}
             disabled={loadingArchives}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1026] text-xs font-semibold hover:border-[#37BFFF] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0D1318] text-xs font-semibold hover:border-sky-400 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loadingArchives ? 'animate-spin' : ''}`} />
             Refresh Telemetry
@@ -183,7 +183,7 @@ export function AdminMonitorSection({
             type="button"
             onClick={handleSyncNow}
             disabled={syncing || !telemetry}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gradient-to-r from-[#FF7518] to-[#FFC857] text-[#03040A] text-xs font-semibold hover:brightness-105 disabled:opacity-60 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gradient-to-r from-[#14B8A6] to-[#2DD4BF] text-[#041014] text-xs font-semibold hover:brightness-105 disabled:opacity-60 cursor-pointer"
           >
             <UploadCloud className="w-3.5 h-3.5" />
             {syncing ? 'Archiving to Firestore...' : 'Sync Official Archives Now'}
@@ -207,10 +207,10 @@ export function AdminMonitorSection({
 
       {/* Top Operational KPI Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1.5">
+        <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1.5">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>Registered Operators</span>
-            <Users className="w-4 h-4 text-[#37BFFF]" />
+            <Users className="w-4 h-4 text-sky-500 dark:text-sky-400" />
           </div>
           <div className="font-mono text-2xl font-bold tabular-nums">
             {registeredOperatorCount !== null ? registeredOperatorCount : '—'}
@@ -220,7 +220,7 @@ export function AdminMonitorSection({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1.5">
+        <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1.5">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>API Service &amp; Traffic</span>
             <Server className="w-4 h-4 text-emerald-400" />
@@ -234,10 +234,10 @@ export function AdminMonitorSection({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1.5">
+        <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1.5">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>GBDT Prediction Service</span>
-            <Cpu className="w-4 h-4 text-[#FFC857]" />
+            <Cpu className="w-4 h-4 text-teal-300" />
           </div>
           <div className="font-mono text-lg font-semibold uppercase">
             {systemMetrics?.modelService.status ?? modelHealth?.status ?? 'ready'}
@@ -247,10 +247,10 @@ export function AdminMonitorSection({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1.5">
+        <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1.5">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>Alert Engine Processor</span>
-            <Bell className="w-4 h-4 text-[#FF7518]" />
+            <Bell className="w-4 h-4 text-teal-600 dark:text-teal-400" />
           </div>
           <div className="font-mono text-xl font-semibold tabular-nums">
             {systemMetrics?.alertProcessor.evaluationsRun ?? 0} evals
@@ -260,7 +260,7 @@ export function AdminMonitorSection({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1.5">
+        <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-1.5">
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>Firestore Archive Health</span>
             <Database className="w-4 h-4 text-emerald-400" />
@@ -277,10 +277,10 @@ export function AdminMonitorSection({
       {/* Upstream Feed Synchronization & Integration Status */}
       {systemMetrics && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-8 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
+          <div className="lg:col-span-8 bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-base font-semibold flex items-center gap-2">
-                <Activity className="w-4 h-4 text-[#FF7518]" />
+                <Activity className="w-4 h-4 text-teal-600 dark:text-teal-400" />
                 NOAA SWPC &amp; NASA DONKI Feed Sync Status
               </h3>
               <span className="text-[11px] font-mono text-slate-400">
@@ -290,7 +290,7 @@ export function AdminMonitorSection({
             </div>
             <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
               <table className="w-full text-left border-collapse text-xs font-mono tabular-nums">
-                <thead className="bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                <thead className="bg-slate-50 dark:bg-[#060A0D] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                   <tr>
                     <th className="py-2 px-3">Feed</th>
                     <th className="py-2 px-3">Status</th>
@@ -309,7 +309,7 @@ export function AdminMonitorSection({
                           f.status === 'live'
                             ? 'text-emerald-400'
                             : f.status === 'cached'
-                              ? 'text-[#FFC857]'
+                              ? 'text-teal-300'
                               : 'text-rose-400'
                         }`}
                       >
@@ -330,7 +330,7 @@ export function AdminMonitorSection({
             </div>
           </div>
 
-          <div className="lg:col-span-4 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
+          <div className="lg:col-span-4 bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
             <h3 className="font-display text-base font-semibold">
               Background Job Failures ({systemMetrics.recentJobFailures.length})
             </h3>
@@ -363,7 +363,7 @@ export function AdminMonitorSection({
 
       {/* System Status & Model Evaluations */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
+        <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
           <h3 className="font-display text-base font-semibold">
             Firestore System Status Heartbeats ({systemStatuses.length})
           </h3>
@@ -377,10 +377,10 @@ export function AdminMonitorSection({
               {systemStatuses.map((s) => (
                 <div
                   key={s.id}
-                  className="p-3 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 text-xs space-y-1"
+                  className="p-3 rounded-lg bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 text-xs space-y-1"
                 >
                   <div className="flex items-center justify-between font-mono">
-                    <span className="font-semibold text-[#FFC857]">{s.serviceName}</span>
+                    <span className="font-semibold text-teal-300">{s.serviceName}</span>
                     <span className="text-emerald-400">
                       NOAA:{s.noaaStatus} · NASA:{s.nasaStatus} · ML:{s.mlModelStatus}
                     </span>
@@ -395,7 +395,7 @@ export function AdminMonitorSection({
           )}
         </div>
 
-        <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
+        <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
           <h3 className="font-display text-base font-semibold">
             Archived Model Evaluation Reports ({evaluations.length})
           </h3>
@@ -408,10 +408,10 @@ export function AdminMonitorSection({
               {evaluations.map((ev) => (
                 <div
                   key={ev.id}
-                  className="p-3 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 text-xs space-y-1"
+                  className="p-3 rounded-lg bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 text-xs space-y-1"
                 >
                   <div className="flex items-center justify-between font-mono">
-                    <span className="font-semibold text-[#FF7518]">{ev.modelVersion}</span>
+                    <span className="font-semibold text-teal-600 dark:text-teal-400">{ev.modelVersion}</span>
                     <span>
                       Brier {ev.brierScore.toFixed(4)} · BSS {(ev.brierSkillScore * 100).toFixed(1)}% ·
                       TSS {ev.tss.toFixed(3)}
@@ -431,13 +431,13 @@ export function AdminMonitorSection({
 
       {/* Persisted Official Predictions & Observations */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
+        <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
           <h3 className="font-display text-base font-semibold">
             Archived Official Predictions ({predictions.length})
           </h3>
           <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
             <table className="w-full text-left border-collapse text-xs font-mono tabular-nums">
-              <thead className="bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+              <thead className="bg-slate-50 dark:bg-[#060A0D] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                 <tr>
                   <th className="py-2 px-3">Timestamp UTC</th>
                   <th className="py-2 px-3 text-right">P(M+ 24h)</th>
@@ -456,10 +456,10 @@ export function AdminMonitorSection({
                   predictions.map((p) => (
                     <tr key={p.id}>
                       <td className="py-2 px-3">{p.predictionTimestamp.slice(0, 16).replace('T', ' ')}</td>
-                      <td className="py-2 px-3 text-right text-[#FFC857]">
+                      <td className="py-2 px-3 text-right text-teal-300">
                         {(p.probabilityMPlus24h * 100).toFixed(1)}%
                       </td>
-                      <td className="py-2 px-3 text-right text-[#37BFFF]">
+                      <td className="py-2 px-3 text-right text-sky-500 dark:text-sky-400">
                         {(p.persistenceBaseline24h * 100).toFixed(1)}%
                       </td>
                       <td className="py-2 px-3">{p.riskCategory}</td>
@@ -471,13 +471,13 @@ export function AdminMonitorSection({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
+        <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
           <h3 className="font-display text-base font-semibold">
             Archived Solar Observations ({observations.length})
           </h3>
           <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
             <table className="w-full text-left border-collapse text-xs font-mono tabular-nums">
-              <thead className="bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+              <thead className="bg-slate-50 dark:bg-[#060A0D] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                 <tr>
                   <th className="py-2 px-3">Time UTC</th>
                   <th className="py-2 px-3">Sat</th>
@@ -497,7 +497,7 @@ export function AdminMonitorSection({
                     <tr key={o.id}>
                       <td className="py-2 px-3">{o.observationTimestamp.slice(0, 16).replace('T', ' ')}</td>
                       <td className="py-2 px-3">{o.satellite}</td>
-                      <td className="py-2 px-3 text-[#FF7518] font-semibold">{o.flareClass}</td>
+                      <td className="py-2 px-3 text-teal-600 dark:text-teal-400 font-semibold">{o.flareClass}</td>
                       <td className="py-2 px-3 text-right">{o.longChannelFluxWm2.toExponential(2)}</td>
                     </tr>
                   ))

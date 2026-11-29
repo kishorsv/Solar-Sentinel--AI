@@ -49,7 +49,7 @@ export function AuthPanel({
 
   if (!authReady) {
     return (
-      <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+      <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-6 text-center text-xs text-slate-500 dark:text-slate-400">
         Verifying Firebase Authentication session...
       </div>
     );
@@ -58,13 +58,13 @@ export function AuthPanel({
   // Signed-in but awaiting email verification
   if (user && !user.emailVerified) {
     return (
-      <div className="bg-white dark:bg-[#0B1026] border border-amber-400/50 dark:border-[#FFC857]/40 rounded-xl p-6 space-y-4">
+      <div className="bg-white dark:bg-[#0D1318] border border-amber-400/50 dark:border-teal-400/40 rounded-xl p-6 space-y-4">
         <div className="flex items-start gap-3">
-          <div className="p-2 rounded-lg bg-[#FF7518]/15 text-[#FF7518] shrink-0">
+          <div className="p-2 rounded-lg bg-teal-500/15 text-teal-600 dark:text-teal-400 shrink-0">
             <Mail className="w-5 h-5" />
           </div>
           <div className="space-y-1 min-w-0">
-            <h3 className="font-display text-base font-semibold text-slate-900 dark:text-[#F5F7FF]">
+            <h3 className="font-display text-base font-semibold text-slate-900 dark:text-[#ECF4F6]">
               Email Verification Required
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -98,7 +98,7 @@ export function AuthPanel({
               setSubmitting(false);
             }}
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gradient-to-r from-[#FF7518] to-[#FFC857] text-[#03040A] text-xs font-semibold hover:brightness-105 disabled:opacity-60 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gradient-to-r from-[#14B8A6] to-[#2DD4BF] text-[#041014] text-xs font-semibold hover:brightness-105 disabled:opacity-60 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${submitting ? 'animate-spin' : ''}`} />
             Refresh Verification Status
@@ -106,7 +106,7 @@ export function AuthPanel({
           <button
             type="button"
             onClick={resendVerificationEmail}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-[#37BFFF] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-sky-400 cursor-pointer"
           >
             <Mail className="w-3.5 h-3.5" />
             Resend Verification Email
@@ -149,16 +149,16 @@ export function AuthPanel({
 
   return (
     <div
-      className={`bg-white dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-xl ${
+      className={`bg-white dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-xl ${
         compact ? 'p-5' : 'p-6 sm:p-8'
       } space-y-5`}
     >
       <div className="space-y-1.5">
-        <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#FF7518]">
+        <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-teal-600 dark:text-teal-400">
           <Shield className="w-3.5 h-3.5" />
           Firebase Secure Access
         </div>
-        <h3 className="font-display text-lg sm:text-xl font-semibold text-slate-900 dark:text-[#F5F7FF]">
+        <h3 className="font-display text-lg sm:text-xl font-semibold text-slate-900 dark:text-[#ECF4F6]">
           {title}
         </h3>
         <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -183,7 +183,7 @@ export function AuthPanel({
       <button
         type="button"
         onClick={signInWithGoogle}
-        className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-lg bg-gradient-to-r from-[#FF7518] to-[#FFC857] text-[#03040A] font-semibold text-xs sm:text-sm hover:brightness-105 transition-all cursor-pointer"
+        className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-lg bg-gradient-to-r from-[#14B8A6] to-[#2DD4BF] text-[#041014] font-semibold text-xs sm:text-sm hover:brightness-105 transition-all cursor-pointer"
       >
         <UserCheck className="w-4 h-4" />
         Continue with Google
@@ -198,13 +198,13 @@ export function AuthPanel({
       </div>
 
       {/* Mode Switcher */}
-      <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 text-xs">
+      <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 text-xs">
         <button
           type="button"
           onClick={() => handleModeSwitch('signin')}
           className={`py-1.5 rounded-md font-medium transition-colors cursor-pointer ${
             mode === 'signin'
-              ? 'bg-[#FF7518] text-[#03040A] font-semibold'
+              ? 'bg-teal-500 text-[#041014] font-semibold'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
@@ -215,7 +215,7 @@ export function AuthPanel({
           onClick={() => handleModeSwitch('signup')}
           className={`py-1.5 rounded-md font-medium transition-colors cursor-pointer ${
             mode === 'signup'
-              ? 'bg-[#FF7518] text-[#03040A] font-semibold'
+              ? 'bg-teal-500 text-[#041014] font-semibold'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
@@ -226,7 +226,7 @@ export function AuthPanel({
           onClick={() => handleModeSwitch('reset')}
           className={`py-1.5 rounded-md font-medium transition-colors cursor-pointer ${
             mode === 'reset'
-              ? 'bg-[#FF7518] text-[#03040A] font-semibold'
+              ? 'bg-teal-500 text-[#041014] font-semibold'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
@@ -247,7 +247,7 @@ export function AuthPanel({
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder="Dr. Elena Vance"
-              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800 text-xs text-slate-900 dark:text-[#F5F7FF] focus:outline-none focus:border-[#FF7518]"
+              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0D1318] border border-slate-300 dark:border-slate-800 text-xs text-slate-900 dark:text-[#ECF4F6] focus:outline-none focus:border-teal-500"
             />
           </div>
         )}
@@ -263,7 +263,7 @@ export function AuthPanel({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="operator@observatory.org"
-            className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800 text-xs text-slate-900 dark:text-[#F5F7FF] focus:outline-none focus:border-[#FF7518]"
+            className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0D1318] border border-slate-300 dark:border-slate-800 text-xs text-slate-900 dark:text-[#ECF4F6] focus:outline-none focus:border-teal-500"
           />
         </div>
 
@@ -280,7 +280,7 @@ export function AuthPanel({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Minimum 6 characters"
-              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800 text-xs text-slate-900 dark:text-[#F5F7FF] focus:outline-none focus:border-[#FF7518]"
+              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0D1318] border border-slate-300 dark:border-slate-800 text-xs text-slate-900 dark:text-[#ECF4F6] focus:outline-none focus:border-teal-500"
             />
           </div>
         )}
@@ -288,12 +288,12 @@ export function AuthPanel({
         <button
           type="submit"
           disabled={submitting}
-          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-[#0B1026] text-xs font-semibold text-slate-900 dark:text-[#F5F7FF] hover:border-[#37BFFF] disabled:opacity-60 transition-colors cursor-pointer"
+          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-[#0D1318] text-xs font-semibold text-slate-900 dark:text-[#ECF4F6] hover:border-sky-400 disabled:opacity-60 transition-colors cursor-pointer"
         >
           {mode === 'signup' ? (
-            <UserPlus className="w-3.5 h-3.5 text-[#FF7518]" />
+            <UserPlus className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
           ) : (
-            <KeyRound className="w-3.5 h-3.5 text-[#37BFFF]" />
+            <KeyRound className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
           )}
           {submitting
             ? 'Processing...'

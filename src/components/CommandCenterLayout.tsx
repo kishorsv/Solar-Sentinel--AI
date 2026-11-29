@@ -166,15 +166,15 @@ function getRiskVisual(riskLevel: RiskLevel) {
       };
     case 'High':
       return {
-        text: 'text-[#FF7518]',
-        bg: 'bg-[#FF7518]',
+        text: 'text-orange-600 dark:text-orange-400',
+        bg: 'bg-orange-500',
         border: 'border-orange-300 dark:border-orange-700/70',
         Icon: AlertTriangle,
       };
     case 'Moderate':
       return {
-        text: 'text-amber-600 dark:text-[#FFC857]',
-        bg: 'bg-[#FFC857]',
+        text: 'text-amber-600 dark:text-amber-400',
+        bg: 'bg-amber-400',
         border: 'border-amber-300 dark:border-amber-700/70',
         Icon: Info,
       };
@@ -558,10 +558,10 @@ export function CommandCenterLayout({
   const currentProbPct = telemetry ? telemetry.prediction.predictedProbability24h * 100 : 0;
 
   return (
-    <div className="min-h-screen bg-[#F5F7FF] dark:bg-[#050816] text-[#050816] dark:text-[#F5F7FF] flex">
+    <div className="min-h-screen bg-[#F2F6F7] dark:bg-[#060A0D] text-[#091318] dark:text-[#ECF4F6] flex">
       {/* Desktop Collapsible Sidebar */}
       <aside
-        className={`hidden lg:flex lg:flex-col shrink-0 bg-white dark:bg-[#0B1026] border-r border-slate-200 dark:border-slate-800/80 sticky top-0 h-screen transition-[width] duration-200 ${
+        className={`hidden lg:flex lg:flex-col shrink-0 bg-white dark:bg-[#0D1318] border-r border-slate-200 dark:border-slate-800/80 sticky top-0 h-screen transition-[width] duration-200 ${
           sidebarCollapsed ? 'w-[74px]' : 'w-64'
         }`}
       >
@@ -570,7 +570,7 @@ export function CommandCenterLayout({
             <button
               type="button"
               onClick={onExitToLanding}
-              className="font-display text-base font-semibold tracking-tight text-[#050816] dark:text-[#F5F7FF] hover:text-[#FF7518] transition-colors truncate cursor-pointer"
+              className="font-display text-base font-semibold tracking-tight text-[#091318] dark:text-[#ECF4F6] hover:text-teal-600 dark:text-teal-400 transition-colors truncate cursor-pointer"
             >
               Solar Sentinel AI
             </button>
@@ -580,7 +580,7 @@ export function CommandCenterLayout({
             onClick={() => setSidebarCollapsed((prev) => !prev)}
             aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className={`p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#111836] hover:text-[#050816] dark:hover:text-[#F5F7FF] transition-colors cursor-pointer ${
+            className={`p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#121C22] hover:text-[#091318] dark:hover:text-[#ECF4F6] transition-colors cursor-pointer ${
               sidebarCollapsed ? 'mx-auto' : ''
             }`}
           >
@@ -606,8 +606,8 @@ export function CommandCenterLayout({
                   sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'
                 } py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                   active
-                    ? 'bg-gradient-to-r from-[#FF7518]/15 to-[#FFC857]/10 text-[#FF7518] dark:text-[#FFC857] border border-[#FF7518]/35'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#111836] hover:text-[#050816] dark:hover:text-[#F5F7FF] border border-transparent'
+                    ? 'bg-gradient-to-r from-[#14B8A6]/15 to-[#2DD4BF]/10 text-teal-700 dark:text-teal-400 border border-teal-500/35'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#121C22] hover:text-[#091318] dark:hover:text-[#ECF4F6] border border-transparent'
                 }`}
               >
                 <span className="flex items-center gap-3 min-w-0">
@@ -616,7 +616,7 @@ export function CommandCenterLayout({
                 </span>
                 {item.id === 'notifications' && unreadCount > 0 && (
                   <span
-                    className={`font-mono text-[10px] rounded bg-[#FF7518] text-[#03040A] font-semibold ${
+                    className={`font-mono text-[10px] rounded bg-teal-500 text-[#041014] font-semibold ${
                       sidebarCollapsed ? 'absolute top-1.5 right-1.5 px-1 leading-tight' : 'px-1.5 py-0.5'
                     }`}
                   >
@@ -635,7 +635,7 @@ export function CommandCenterLayout({
             onClick={onExitToLanding}
             className={`w-full flex items-center ${
               sidebarCollapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
-            } py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#111836] transition-colors cursor-pointer`}
+            } py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#121C22] transition-colors cursor-pointer`}
           >
             <Home className="w-4 h-4 shrink-0" />
             {!sidebarCollapsed && <span>Back to Landing Page</span>}
@@ -647,9 +647,9 @@ export function CommandCenterLayout({
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div className="fixed inset-0 bg-black/65" onClick={() => setMobileNavOpen(false)} />
-          <aside className="relative z-10 w-72 bg-white dark:bg-[#0B1026] border-r border-slate-200 dark:border-slate-800 h-full flex flex-col">
+          <aside className="relative z-10 w-72 bg-white dark:bg-[#0D1318] border-r border-slate-200 dark:border-slate-800 h-full flex flex-col">
             <div className="h-16 px-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-              <span className="font-display text-base font-semibold text-[#050816] dark:text-[#F5F7FF]">
+              <span className="font-display text-base font-semibold text-[#091318] dark:text-[#ECF4F6]">
                 Solar Sentinel AI
               </span>
               <button
@@ -672,8 +672,8 @@ export function CommandCenterLayout({
                     onClick={() => handleSelectSidebar(item.id)}
                     className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-sm font-medium cursor-pointer ${
                       active
-                        ? 'bg-[#FF7518]/15 text-[#FF7518] dark:text-[#FFC857] border border-[#FF7518]/35'
-                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#111836]'
+                        ? 'bg-teal-500/15 text-teal-700 dark:text-teal-400 border border-teal-500/35'
+                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#121C22]'
                     }`}
                   >
                     <span className="flex items-center gap-3">
@@ -681,7 +681,7 @@ export function CommandCenterLayout({
                       <span>{item.label}</span>
                     </span>
                     {item.id === 'notifications' && unreadCount > 0 && (
-                      <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[#FF7518] text-[#03040A] font-semibold">
+                      <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-teal-500 text-[#041014] font-semibold">
                         {unreadCount}
                       </span>
                     )}
@@ -696,7 +696,7 @@ export function CommandCenterLayout({
                   setMobileNavOpen(false);
                   onExitToLanding();
                 }}
-                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#111836] cursor-pointer"
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#121C22] cursor-pointer"
               >
                 <Home className="w-3.5 h-3.5" />
                 Back to Landing Page
@@ -709,7 +709,7 @@ export function CommandCenterLayout({
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Command Header */}
-        <header className="sticky top-0 z-30 h-16 bg-white/90 dark:bg-[#03040A]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/80 px-4 sm:px-6 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-16 bg-white/90 dark:bg-[#05080B]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/80 px-4 sm:px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -721,7 +721,7 @@ export function CommandCenterLayout({
             </button>
             <div className="text-sm font-medium truncate">
               <span className="text-slate-400">Command Center / </span>
-              <span className="text-[#050816] dark:text-[#F5F7FF] font-semibold">
+              <span className="text-[#091318] dark:text-[#ECF4F6] font-semibold">
                 {activeLabel}
               </span>
             </div>
@@ -731,7 +731,7 @@ export function CommandCenterLayout({
             {telemetry && (
               <span className="hidden md:inline-block text-xs font-mono text-slate-500 dark:text-slate-400">
                 UTC {telemetry.fetchedAt.slice(11, 16)} ·{' '}
-                <span className={telemetry.isStale ? 'text-[#FFC857]' : 'text-emerald-600 dark:text-emerald-400'}>
+                <span className={telemetry.isStale ? 'text-teal-300' : 'text-emerald-600 dark:text-emerald-400'}>
                   {telemetry.isStale ? 'Cached' : 'Live NOAA'}
                 </span>
               </span>
@@ -740,7 +740,7 @@ export function CommandCenterLayout({
             <button
               type="button"
               onClick={() => setCopilotDrawerOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#37BFFF]/45 bg-[#37BFFF]/10 text-xs font-semibold text-sky-700 dark:text-[#37BFFF] hover:bg-[#37BFFF]/20 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sky-400/45 bg-sky-400/10 text-xs font-semibold text-sky-700 dark:text-sky-500 dark:text-sky-400 hover:bg-sky-400/20 transition-colors cursor-pointer"
             >
               <Bot className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Ask Copilot</span>
@@ -751,7 +751,7 @@ export function CommandCenterLayout({
               onClick={onManualRefresh}
               disabled={refreshing}
               title="Refresh live solar data"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-[#0B1026] text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-[#FF7518] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-[#0D1318] text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-teal-500 transition-colors cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">Refresh</span>
@@ -761,16 +761,16 @@ export function CommandCenterLayout({
               type="button"
               onClick={onToggleTheme}
               aria-label={isDarkTheme ? 'Switch to light observatory theme' : 'Switch to midnight dark theme'}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-[#0B1026] text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-[#FF7518] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-[#0D1318] text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-teal-500 transition-colors cursor-pointer"
             >
-              {isDarkTheme ? <Sun className="w-3.5 h-3.5 text-[#FFC857]" /> : <Moon className="w-3.5 h-3.5" />}
+              {isDarkTheme ? <Sun className="w-3.5 h-3.5 text-teal-300" /> : <Moon className="w-3.5 h-3.5" />}
               <span className="hidden sm:inline">{isDarkTheme ? 'Light' : 'Dark'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleSelectSidebar('profile')}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#FF7518] to-[#FFC857] text-[#03040A] text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#14B8A6] to-[#2DD4BF] text-[#041014] text-xs font-semibold cursor-pointer"
             >
               {(photoURL || user?.photoURL) ? (
                 <img
@@ -815,14 +815,14 @@ export function CommandCenterLayout({
                   )}
 
                   {/* Data Source Status & Last Updated Bar */}
-                  <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono">
                       <span className="text-slate-500 dark:text-slate-400">
                         Telemetry Status:{' '}
                         <span
                           className={
                             telemetry?.isStale
-                              ? 'text-[#FFC857] font-semibold'
+                              ? 'text-teal-300 font-semibold'
                               : 'text-emerald-600 dark:text-emerald-400 font-semibold'
                           }
                         >
@@ -848,7 +848,7 @@ export function CommandCenterLayout({
                       <span className="text-slate-400 hidden sm:inline">·</span>
                       <span className="text-slate-500 dark:text-slate-400">
                         ML Model:{' '}
-                        <span className={modelHealth?.modelLoaded ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-[#FFC857]'}>
+                        <span className={modelHealth?.modelLoaded ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-teal-300'}>
                           {modelHealth?.modelVersion ?? telemetry?.prediction.modelVersion ?? 'GBDT'} ({modelHealth?.status ?? 'ready'})
                         </span>
                       </span>
@@ -864,7 +864,7 @@ export function CommandCenterLayout({
                       {[0, 1, 2, 3].map((idx) => (
                         <div
                           key={idx}
-                          className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-3 animate-pulse"
+                          className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-3 animate-pulse"
                         >
                           <div className="h-3 w-28 bg-slate-200 dark:bg-slate-800 rounded" />
                           <div className="h-7 w-24 bg-slate-200 dark:bg-slate-800 rounded" />
@@ -874,7 +874,7 @@ export function CommandCenterLayout({
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                      <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-1.5">
+                      <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-1.5">
                         <div className="text-xs text-slate-500 dark:text-slate-400">
                           Solar X-Ray Flux (0.1–0.8 nm)
                         </div>
@@ -884,18 +884,18 @@ export function CommandCenterLayout({
                         </div>
                         <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
                           Class{' '}
-                          <span className="text-[#FF7518] dark:text-[#FFC857] font-semibold">
+                          <span className="text-teal-700 dark:text-teal-400 font-semibold">
                             {telemetry?.currentFlux.flareClass ?? '—'}
                           </span>{' '}
                           · GOES-{telemetry?.currentFlux.satellite ?? 18}
                         </div>
                       </div>
 
-                      <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-1.5">
+                      <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-1.5">
                         <div className="text-xs text-slate-500 dark:text-slate-400">
                           24h Flare Probability (M1.0+)
                         </div>
-                        <div className="font-mono text-2xl font-bold text-[#FF7518] dark:text-[#FFC857] tabular-nums">
+                        <div className="font-mono text-2xl font-bold text-teal-700 dark:text-teal-400 tabular-nums">
                           {telemetry ? `${currentProbPct.toFixed(1)}%` : '—'}
                         </div>
                         <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
@@ -906,7 +906,7 @@ export function CommandCenterLayout({
                         </div>
                       </div>
 
-                      <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-1.5">
+                      <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-1.5">
                         <div className="text-xs text-slate-500 dark:text-slate-400">
                           Risk-Level Classification
                         </div>
@@ -919,7 +919,7 @@ export function CommandCenterLayout({
                         </div>
                       </div>
 
-                      <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-1.5">
+                      <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-1.5">
                         <div className="text-xs text-slate-500 dark:text-slate-400">
                           Current Solar Activity (31d)
                         </div>
@@ -938,7 +938,7 @@ export function CommandCenterLayout({
 
                   {/* Overview Charts Split */}
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <div className="lg:col-span-7 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-4">
+                    <div className="lg:col-span-7 bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-4">
                       <div className="flex items-center justify-between gap-4">
                         <div>
                           <h3 className="font-display text-base font-semibold">
@@ -951,7 +951,7 @@ export function CommandCenterLayout({
                         <button
                           type="button"
                           onClick={() => handleSelectSidebar('live')}
-                          className="text-xs font-semibold text-[#FF7518] hover:underline cursor-pointer"
+                          className="text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline cursor-pointer"
                         >
                           Full Telemetry →
                         </button>
@@ -962,8 +962,8 @@ export function CommandCenterLayout({
                           <AreaChart data={overviewFluxData} margin={{ top: 10, right: 16, left: 4, bottom: 5 }}>
                             <defs>
                               <linearGradient id="overviewFluxGradV2" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#FF7518" stopOpacity={0.35} />
-                                <stop offset="95%" stopColor="#FF7518" stopOpacity={0} />
+                                <stop offset="5%" stopColor="#14B8A6" stopOpacity={0.35} />
+                                <stop offset="95%" stopColor="#14B8A6" stopOpacity={0} />
                               </linearGradient>
                             </defs>
                             <CartesianGrid stroke="#334155" strokeOpacity={0.25} strokeDasharray="3 3" vertical={false} />
@@ -982,20 +982,20 @@ export function CommandCenterLayout({
                                 if (!active || !payload || !payload.length) return null;
                                 const pt = payload[0].payload;
                                 return (
-                                  <div className="bg-[#03040A] border border-slate-700 rounded-lg p-2.5 text-xs font-mono text-slate-100">
+                                  <div className="bg-[#05080B] border border-slate-700 rounded-lg p-2.5 text-xs font-mono text-slate-100">
                                     <div>{pt.time} UTC</div>
-                                    <div className="text-[#FFC857]">
+                                    <div className="text-teal-300">
                                       {Number(pt.longFlux).toExponential(2)} W/m² ({pt.flareClass})
                                     </div>
                                   </div>
                                 );
                               }}
                             />
-                            <ReferenceLine y={1e-5} stroke="#FF7518" strokeDasharray="4 4" strokeOpacity={0.7} />
+                            <ReferenceLine y={1e-5} stroke="#14B8A6" strokeDasharray="4 4" strokeOpacity={0.7} />
                             <Area
                               type="monotone"
                               dataKey="longFlux"
-                              stroke="#FF7518"
+                              stroke="#14B8A6"
                               strokeWidth={2}
                               fill="url(#overviewFluxGradV2)"
                               isAnimationActive={false}
@@ -1005,7 +1005,7 @@ export function CommandCenterLayout({
                       </div>
                     </div>
 
-                    <div className="lg:col-span-5 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-4">
+                    <div className="lg:col-span-5 bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-4">
                       <div className="flex items-center justify-between gap-4">
                         <div>
                           <h3 className="font-display text-base font-semibold">
@@ -1018,7 +1018,7 @@ export function CommandCenterLayout({
                         <button
                           type="button"
                           onClick={() => handleSelectSidebar('analytics')}
-                          className="text-xs font-semibold text-[#37BFFF] hover:underline cursor-pointer"
+                          className="text-xs font-semibold text-sky-500 dark:text-sky-400 hover:underline cursor-pointer"
                         >
                           Brier &amp; TSS →
                         </button>
@@ -1035,16 +1035,16 @@ export function CommandCenterLayout({
                                 if (!active || !payload || !payload.length) return null;
                                 const pt = payload[0].payload;
                                 return (
-                                  <div className="bg-[#03040A] border border-slate-700 rounded-lg p-2.5 text-xs font-mono text-slate-100 space-y-0.5">
+                                  <div className="bg-[#05080B] border border-slate-700 rounded-lg p-2.5 text-xs font-mono text-slate-100 space-y-0.5">
                                     <div>{pt.label} UTC</div>
-                                    <div className="text-[#FFC857]">AI: {pt.aiPct}%</div>
-                                    <div className="text-[#37BFFF]">Persistence: {pt.persPct}%</div>
+                                    <div className="text-teal-300">AI: {pt.aiPct}%</div>
+                                    <div className="text-sky-500 dark:text-sky-400">Persistence: {pt.persPct}%</div>
                                   </div>
                                 );
                               }}
                             />
-                            <Line type="monotone" dataKey="aiPct" stroke="#FFC857" strokeWidth={2} dot={false} isAnimationActive={false} />
-                            <Line type="stepAfter" dataKey="persPct" stroke="#37BFFF" strokeWidth={1.5} strokeDasharray="4 4" dot={false} isAnimationActive={false} />
+                            <Line type="monotone" dataKey="aiPct" stroke="#2DD4BF" strokeWidth={2} dot={false} isAnimationActive={false} />
+                            <Line type="stepAfter" dataKey="persPct" stroke="#38BDF8" strokeWidth={1.5} strokeDasharray="4 4" dot={false} isAnimationActive={false} />
                           </LineChart>
                         </ResponsiveContainer>
                       </div>
@@ -1053,7 +1053,7 @@ export function CommandCenterLayout({
 
                   {/* M-Class & X-Class Flare History + Solar Activity Timeline + Live Corona */}
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <div className="lg:col-span-8 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-4">
+                    <div className="lg:col-span-8 bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-4">
                       <div className="flex items-center justify-between">
                         <div>
                           <h3 className="font-display text-base font-semibold">
@@ -1066,7 +1066,7 @@ export function CommandCenterLayout({
                         <button
                           type="button"
                           onClick={() => handleSelectSidebar('events')}
-                          className="text-xs font-semibold text-[#FF7518] hover:underline cursor-pointer"
+                          className="text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline cursor-pointer"
                         >
                           All {telemetry?.recentFlares.length ?? 0} Events →
                         </button>
@@ -1074,7 +1074,7 @@ export function CommandCenterLayout({
 
                       <div className="overflow-x-auto border border-slate-200 dark:border-slate-800/70 rounded-lg">
                         <table className="w-full text-left border-collapse text-xs">
-                          <thead className="bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono">
+                          <thead className="bg-slate-50 dark:bg-[#060A0D] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono">
                             <tr>
                               <th className="py-2.5 px-3">Peak UTC</th>
                               <th className="py-2.5 px-3">Class</th>
@@ -1094,7 +1094,7 @@ export function CommandCenterLayout({
                               mxFlares.slice(0, 7).map((f) => (
                                 <tr key={f.id}>
                                   <td className="py-2 px-3">{f.maxTime.slice(0, 16).replace('T', ' ')}</td>
-                                  <td className="py-2 px-3 font-semibold text-[#FF7518] dark:text-[#FFC857]">
+                                  <td className="py-2 px-3 font-semibold text-teal-700 dark:text-teal-400">
                                     {f.flareClass}
                                   </td>
                                   <td className="py-2 px-3 text-right">{f.peakFluxWm2.toExponential(2)}</td>
@@ -1108,10 +1108,10 @@ export function CommandCenterLayout({
                       </div>
                     </div>
 
-                    <div className="lg:col-span-4 bg-[#03040A] border border-slate-800 rounded-xl p-4 flex flex-col justify-between text-[#F5F7FF]">
+                    <div className="lg:col-span-4 bg-[#05080B] border border-slate-800 rounded-xl p-4 flex flex-col justify-between text-[#ECF4F6]">
                       <div className="text-xs font-mono text-slate-400 flex items-center justify-between">
                         <span>Live Corona Flux Proxy</span>
-                        <span className="text-[#FFC857]">{telemetry?.currentFlux.flareClass ?? '—'}</span>
+                        <span className="text-teal-300">{telemetry?.currentFlux.flareClass ?? '—'}</span>
                       </div>
                       <div className="h-52 my-2">
                         <SunCoronaVisualizer fluxWm2={telemetry?.currentFlux.longFluxWm2 ?? 1e-6} />
@@ -1125,7 +1125,7 @@ export function CommandCenterLayout({
 
                   {/* Solar Activity Timeline & Prediction History */}
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <div className="lg:col-span-6 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-4">
+                    <div className="lg:col-span-6 bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-4">
                       <div className="flex items-center justify-between">
                         <div>
                           <h3 className="font-display text-base font-semibold">
@@ -1153,24 +1153,24 @@ export function CommandCenterLayout({
                                 if (!active || !payload || !payload.length) return null;
                                 const d = payload[0].payload;
                                 return (
-                                  <div className="bg-[#03040A] border border-slate-700 rounded-lg p-2.5 text-xs font-mono text-slate-100">
+                                  <div className="bg-[#05080B] border border-slate-700 rounded-lg p-2.5 text-xs font-mono text-slate-100">
                                     <div>{d.date}</div>
-                                    <div className="text-[#FFC857]">C: {d.cCount}</div>
-                                    <div className="text-[#FF7518]">M: {d.mCount}</div>
+                                    <div className="text-teal-300">C: {d.cCount}</div>
+                                    <div className="text-teal-600 dark:text-teal-400">M: {d.mCount}</div>
                                     <div className="text-rose-400">X: {d.xCount}</div>
                                   </div>
                                 );
                               }}
                             />
-                            <Bar dataKey="cCount" stackId="a" fill="#FFC857" isAnimationActive={false} />
-                            <Bar dataKey="mCount" stackId="a" fill="#FF7518" isAnimationActive={false} />
+                            <Bar dataKey="cCount" stackId="a" fill="#2DD4BF" isAnimationActive={false} />
+                            <Bar dataKey="mCount" stackId="a" fill="#14B8A6" isAnimationActive={false} />
                             <Bar dataKey="xCount" stackId="a" fill="#F43F5E" isAnimationActive={false} />
                           </BarChart>
                         </ResponsiveContainer>
                       </div>
                     </div>
 
-                    <div className="lg:col-span-6 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-4">
+                    <div className="lg:col-span-6 bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-xl p-5 space-y-4">
                       <div className="flex items-center justify-between">
                         <div>
                           <h3 className="font-display text-base font-semibold">
@@ -1183,14 +1183,14 @@ export function CommandCenterLayout({
                         <button
                           type="button"
                           onClick={() => handleSelectSidebar('predictions')}
-                          className="text-xs font-semibold text-[#37BFFF] hover:underline cursor-pointer"
+                          className="text-xs font-semibold text-sky-500 dark:text-sky-400 hover:underline cursor-pointer"
                         >
                           Feature Drivers →
                         </button>
                       </div>
                       <div className="overflow-x-auto border border-slate-200 dark:border-slate-800/70 rounded-lg">
                         <table className="w-full text-left border-collapse text-xs">
-                          <thead className="bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono">
+                          <thead className="bg-slate-50 dark:bg-[#060A0D] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono">
                             <tr>
                               <th className="py-2 px-3">Window UTC</th>
                               <th className="py-2 px-3 text-right">AI Prob</th>
@@ -1202,15 +1202,15 @@ export function CommandCenterLayout({
                             {recentPredictionHistory.map((pt) => (
                               <tr key={pt.timestamp}>
                                 <td className="py-2 px-3">{pt.timestamp.slice(5, 16).replace('T', ' ')}</td>
-                                <td className="py-2 px-3 text-right text-[#FF7518] dark:text-[#FFC857] font-semibold">
+                                <td className="py-2 px-3 text-right text-teal-700 dark:text-teal-400 font-semibold">
                                   {(pt.aiProbability * 100).toFixed(1)}%
                                 </td>
-                                <td className="py-2 px-3 text-right text-sky-600 dark:text-[#37BFFF]">
+                                <td className="py-2 px-3 text-right text-sky-600 dark:text-sky-500 dark:text-sky-400">
                                   {(pt.persistenceProbability * 100).toFixed(1)}%
                                 </td>
                                 <td className="py-2 px-3 text-right">
                                   {pt.actualMPlusNext24h === 1 ? (
-                                    <span className="text-[#FF7518] font-semibold">Yes</span>
+                                    <span className="text-teal-600 dark:text-teal-400 font-semibold">Yes</span>
                                   ) : (
                                     <span className="text-slate-400">Quiet</span>
                                   )}
@@ -1238,14 +1238,14 @@ export function CommandCenterLayout({
                         <button
                           type="button"
                           onClick={() => handleSelectSidebar('impact')}
-                          className="text-[#FF7518] hover:underline cursor-pointer"
+                          className="text-teal-600 dark:text-teal-400 hover:underline cursor-pointer"
                         >
                           Impact Intelligence →
                         </button>
                         <button
                           type="button"
                           onClick={() => handleSelectSidebar('satellite')}
-                          className="text-[#37BFFF] hover:underline cursor-pointer"
+                          className="text-sky-500 dark:text-sky-400 hover:underline cursor-pointer"
                         >
                           Satellite Risk →
                         </button>
@@ -1291,7 +1291,7 @@ export function CommandCenterLayout({
                 <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-8">
                   <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
                     <div className="space-y-1">
-                      <p className="text-xs font-mono uppercase tracking-wider text-[#FF7518]">
+                      <p className="text-xs font-mono uppercase tracking-wider text-teal-600 dark:text-teal-400">
                         NASA DONKI &amp; NOAA Flare Event Catalog
                       </p>
                       <h2 className="font-display text-2xl font-semibold">
@@ -1318,7 +1318,7 @@ export function CommandCenterLayout({
                                 startDate: e.target.value,
                               })
                             }
-                            className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800"
+                            className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0D1318] border border-slate-300 dark:border-slate-800"
                           />
                           <span className="text-slate-400">→</span>
                           <input
@@ -1332,7 +1332,7 @@ export function CommandCenterLayout({
                                 endDate: e.target.value,
                               })
                             }
-                            className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800"
+                            className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0D1318] border border-slate-300 dark:border-slate-800"
                           />
                         </div>
                       )}
@@ -1343,10 +1343,10 @@ export function CommandCenterLayout({
                           value={eventsSearch}
                           onChange={(e) => setEventsSearch(e.target.value)}
                           placeholder="Search class, region, source..."
-                          className="pl-8 pr-3 py-1.5 text-xs rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-800 focus:outline-none focus:border-[#FF7518]"
+                          className="pl-8 pr-3 py-1.5 text-xs rounded-lg bg-white dark:bg-[#0D1318] border border-slate-300 dark:border-slate-800 focus:outline-none focus:border-teal-500"
                         />
                       </div>
-                      <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800">
+                      <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800">
                         {(['ALL', 'C+', 'M+', 'X'] as const).map((tab) => (
                           <button
                             key={tab}
@@ -1354,7 +1354,7 @@ export function CommandCenterLayout({
                             onClick={() => setEventsClassFilter(tab)}
                             className={`px-2.5 py-1 text-xs font-mono rounded cursor-pointer ${
                               eventsClassFilter === tab
-                                ? 'bg-[#FF7518] text-[#03040A] font-semibold'
+                                ? 'bg-teal-500 text-[#041014] font-semibold'
                                 : 'text-slate-600 dark:text-slate-300'
                             }`}
                           >
@@ -1370,9 +1370,9 @@ export function CommandCenterLayout({
                           ...(eventsSearch.trim() ? { q: eventsSearch.trim() } : {}),
                         }).toString()}`}
                         download
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0B1026] text-xs font-semibold hover:border-[#37BFFF] transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0D1318] text-xs font-semibold hover:border-sky-400 transition-colors"
                       >
-                        <Download className="w-3.5 h-3.5 text-[#37BFFF]" />
+                        <Download className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
                         CSV
                       </a>
                     </div>
@@ -1380,19 +1380,19 @@ export function CommandCenterLayout({
 
                   {/* M-Class & X-Class Count Summary Strip */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+                    <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
                       <div className="text-xs text-slate-500 dark:text-slate-400">Total Filtered Flares</div>
                       <div className="font-mono text-2xl font-bold tabular-nums mt-1">
                         {filteredEvents.length}
                       </div>
                     </div>
-                    <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+                    <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
                       <div className="text-xs text-slate-500 dark:text-slate-400">M-Class Flares (Window)</div>
-                      <div className="font-mono text-2xl font-bold text-[#FF7518] tabular-nums mt-1">
+                      <div className="font-mono text-2xl font-bold text-teal-600 dark:text-teal-400 tabular-nums mt-1">
                         {flaresData ? flaresData.counts.mClassCount : mxFlares.filter((f) => f.classLetter === 'M').length}
                       </div>
                     </div>
-                    <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+                    <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-4">
                       <div className="text-xs text-slate-500 dark:text-slate-400">X-Class Flares (Window)</div>
                       <div className="font-mono text-2xl font-bold text-rose-500 tabular-nums mt-1">
                         {flaresData ? flaresData.counts.xClassCount : mxFlares.filter((f) => f.classLetter === 'X').length}
@@ -1408,10 +1408,10 @@ export function CommandCenterLayout({
 
                   {/* Click-to-Inspect Event Detail Drawer Card */}
                   {selectedEvent && (
-                    <div className="bg-white dark:bg-[#0B1026] border border-[#FF7518]/50 rounded-xl p-5 space-y-4">
+                    <div className="bg-white dark:bg-[#0D1318] border border-teal-500/50 rounded-xl p-5 space-y-4">
                       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
                         <div>
-                          <div className="text-[11px] font-mono uppercase tracking-wider text-[#FF7518]">
+                          <div className="text-[11px] font-mono uppercase tracking-wider text-teal-600 dark:text-teal-400">
                             Solar Event Detail Inspector · {selectedEvent.id}
                           </div>
                           <h3 className="font-display text-lg font-semibold mt-0.5">
@@ -1424,7 +1424,7 @@ export function CommandCenterLayout({
                               href={selectedEvent.link}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold text-[#37BFFF] hover:border-[#37BFFF]"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold text-sky-500 dark:text-sky-400 hover:border-sky-400"
                             >
                               NASA Reference
                               <ExternalLink className="w-3 h-3" />
@@ -1442,39 +1442,39 @@ export function CommandCenterLayout({
                       </div>
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
-                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800">
+                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800">
                           <div className="text-[11px] text-slate-500">Begin UTC</div>
                           <div className="mt-0.5 font-semibold">{selectedEvent.beginTime.slice(0, 19).replace('T', ' ')}</div>
                         </div>
-                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800">
+                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800">
                           <div className="text-[11px] text-slate-500">Peak UTC</div>
                           <div className="mt-0.5 font-semibold">
                             {selectedEvent.peakTime ? selectedEvent.peakTime.slice(0, 19).replace('T', ' ') : 'N/A'}
                           </div>
                         </div>
-                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800">
+                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800">
                           <div className="text-[11px] text-slate-500">End UTC</div>
                           <div className="mt-0.5 font-semibold">
                             {selectedEvent.endTime ? selectedEvent.endTime.slice(0, 19).replace('T', ' ') : 'N/A'}
                           </div>
                         </div>
-                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800">
+                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800">
                           <div className="text-[11px] text-slate-500">Peak Flux</div>
-                          <div className="mt-0.5 font-semibold text-[#FFC857]">
+                          <div className="mt-0.5 font-semibold text-teal-300">
                             {selectedEvent.peakFluxWm2 !== null ? `${selectedEvent.peakFluxWm2.toExponential(2)} W/m²` : 'N/A'}
                           </div>
                         </div>
-                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800">
+                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800">
                           <div className="text-[11px] text-slate-500">Active Region</div>
                           <div className="mt-0.5 font-semibold">
                             {selectedEvent.activeRegionNum ? `AR ${selectedEvent.activeRegionNum}` : 'N/A'}
                           </div>
                         </div>
-                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800">
+                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800">
                           <div className="text-[11px] text-slate-500">Disk Location</div>
                           <div className="mt-0.5 font-semibold">{selectedEvent.sourceLocation || 'N/A'}</div>
                         </div>
-                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 col-span-2">
+                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 col-span-2">
                           <div className="text-[11px] text-slate-500">Current L1 / Kp Context (Live Telemetry)</div>
                           <div className="mt-0.5 font-semibold">
                             {spaceWeather?.current
@@ -1489,10 +1489,10 @@ export function CommandCenterLayout({
                     </div>
                   )}
 
-                  <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                  <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
                     <div className="overflow-x-auto max-h-[520px] overflow-y-auto">
                       <table className="w-full text-left border-collapse text-xs">
-                        <thead className="sticky top-0 bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 font-mono text-slate-500 dark:text-slate-400">
+                        <thead className="sticky top-0 bg-slate-50 dark:bg-[#060A0D] border-b border-slate-200 dark:border-slate-800 font-mono text-slate-500 dark:text-slate-400">
                           <tr>
                             <th className="py-3 px-4">Begin UTC</th>
                             <th className="py-3 px-4">Peak UTC</th>
@@ -1527,8 +1527,8 @@ export function CommandCenterLayout({
                                   onClick={() => setSelectedEvent(ev)}
                                   className={`cursor-pointer transition-colors ${
                                     isSelected
-                                      ? 'bg-[#FF7518]/10'
-                                      : 'hover:bg-slate-50 dark:hover:bg-[#111836]/60'
+                                      ? 'bg-teal-500/10'
+                                      : 'hover:bg-slate-50 dark:hover:bg-[#121C22]/60'
                                   }`}
                                 >
                                   <td className="py-2.5 px-4">{ev.beginTime.slice(0, 16).replace('T', ' ')}</td>
@@ -1540,7 +1540,7 @@ export function CommandCenterLayout({
                                       ev.classLetter === 'X'
                                         ? 'text-rose-500'
                                         : ev.classLetter === 'M'
-                                          ? 'text-[#FF7518]'
+                                          ? 'text-teal-600 dark:text-teal-400'
                                           : ev.classLetter === 'C'
                                             ? 'text-amber-500'
                                             : 'text-slate-400'
@@ -1567,7 +1567,7 @@ export function CommandCenterLayout({
                                       className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-sans cursor-pointer ${
                                         isBookmarked
                                           ? 'bg-emerald-500/15 text-emerald-400'
-                                          : 'border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-300 hover:border-[#FF7518]'
+                                          : 'border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-300 hover:border-teal-500'
                                       }`}
                                     >
                                       {isBookmarked ? (
@@ -1622,7 +1622,7 @@ export function CommandCenterLayout({
                   </div>
 
                   {/* Active Disk Regions Table */}
-                  <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
+                  <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
                     <div>
                       <h3 className="font-display text-base font-semibold">
                         Active NOAA Sunspot Regions ({telemetry?.activeRegions.length ?? 0})
@@ -1633,7 +1633,7 @@ export function CommandCenterLayout({
                     </div>
                     <div className="overflow-x-auto border border-slate-200 dark:border-slate-800/70 rounded-lg">
                       <table className="w-full text-left border-collapse text-xs">
-                        <thead className="bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 font-mono text-slate-500 dark:text-slate-400">
+                        <thead className="bg-slate-50 dark:bg-[#060A0D] border-b border-slate-200 dark:border-slate-800 font-mono text-slate-500 dark:text-slate-400">
                           <tr>
                             <th className="py-2.5 px-4">Region</th>
                             <th className="py-2.5 px-4">Location</th>
@@ -1653,7 +1653,7 @@ export function CommandCenterLayout({
                           ) : (
                             (telemetry?.activeRegions ?? []).map((ar) => (
                               <tr key={ar.region}>
-                                <td className="py-2 px-4 font-semibold text-[#FF7518] dark:text-[#FFC857]">
+                                <td className="py-2 px-4 font-semibold text-teal-700 dark:text-teal-400">
                                   AR {ar.region}
                                 </td>
                                 <td className="py-2 px-4">{ar.location}</td>
@@ -1713,7 +1713,7 @@ export function CommandCenterLayout({
                 <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-8">
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
                     <div className="space-y-1">
-                      <p className="text-xs font-mono uppercase tracking-wider text-[#FF7518]">
+                      <p className="text-xs font-mono uppercase tracking-wider text-teal-600 dark:text-teal-400">
                         Operational Risk Matrix
                       </p>
                       <h2 className="font-display text-2xl font-semibold">
@@ -1727,7 +1727,7 @@ export function CommandCenterLayout({
                     <button
                       type="button"
                       onClick={() => handleSelectSidebar('notifications')}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-[#FF7518] to-[#FFC857] text-[#03040A] text-xs font-semibold cursor-pointer self-start"
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-[#14B8A6] to-[#2DD4BF] text-[#041014] text-xs font-semibold cursor-pointer self-start"
                     >
                       <Bell className="w-3.5 h-3.5" />
                       Manage Alert Rules
@@ -1736,10 +1736,10 @@ export function CommandCenterLayout({
 
                   {/* Two Distinct Classification Systems Side-by-Side */}
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <div className="lg:col-span-7 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
+                    <div className="lg:col-span-7 bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-5">
                       <div className="flex items-start justify-between gap-4">
                         <div>
-                          <div className="text-xs font-mono text-[#FF7518]">
+                          <div className="text-xs font-mono text-teal-600 dark:text-teal-400">
                             SOLAR SENTINEL AI PROBABILITY BANDS
                           </div>
                           <h3 className="font-display text-xl font-semibold mt-1">
@@ -1766,8 +1766,8 @@ export function CommandCenterLayout({
                       <div className="space-y-2">
                         <div className="relative h-4 rounded-full overflow-hidden grid grid-cols-10 bg-slate-200 dark:bg-slate-900">
                           <div className="col-span-2 bg-emerald-500/75" title="Low: 0–15%" />
-                          <div className="col-span-2 bg-[#FFC857]/80" title="Moderate: 15–35%" />
-                          <div className="col-span-3 bg-[#FF7518]/85" title="High: 35–65%" />
+                          <div className="col-span-2 bg-teal-400/80" title="Moderate: 15–35%" />
+                          <div className="col-span-3 bg-teal-500/85" title="High: 35–65%" />
                           <div className="col-span-3 bg-rose-500/85" title="Critical: 65–100%" />
                         </div>
                         <div className="relative h-4">
@@ -1775,8 +1775,8 @@ export function CommandCenterLayout({
                             className="absolute -top-1 -translate-x-1/2 flex flex-col items-center"
                             style={{ left: `${Math.min(98, Math.max(2, currentProbPct))}%` }}
                           >
-                            <div className="w-2.5 h-2.5 rotate-45 bg-[#050816] dark:bg-[#F5F7FF] border border-[#FF7518]" />
-                            <span className="text-[10px] font-mono text-[#FF7518] font-semibold mt-0.5">
+                            <div className="w-2.5 h-2.5 rotate-45 bg-[#060A0D] dark:bg-[#F2F6F7] border border-teal-500" />
+                            <span className="text-[10px] font-mono text-teal-600 dark:text-teal-400 font-semibold mt-0.5">
                               {currentProbPct.toFixed(1)}%
                             </span>
                           </div>
@@ -1795,8 +1795,8 @@ export function CommandCenterLayout({
                       </p>
                     </div>
 
-                    <div className="lg:col-span-5 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
-                      <div className="text-xs font-mono text-[#37BFFF]">
+                    <div className="lg:col-span-5 bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+                      <div className="text-xs font-mono text-sky-500 dark:text-sky-400">
                         OFFICIAL NOAA SPACE WEATHER SCALES
                       </div>
                       <div className="flex items-baseline justify-between">
@@ -1834,7 +1834,7 @@ export function CommandCenterLayout({
                           <span className="text-slate-500 dark:text-slate-400">
                             Complex Magnetic Regions (γ / δ)
                           </span>
-                          <span className="text-[#FF7518] font-semibold">
+                          <span className="text-teal-600 dark:text-teal-400 font-semibold">
                             {complexActiveRegions.length}
                           </span>
                         </div>
@@ -1857,7 +1857,7 @@ export function CommandCenterLayout({
                           riskLevel === 'Critical' || riskLevel === 'High'
                             ? 'Elevated thermospheric heating risk. Schedule star-tracker checks and monitor conjunction drag updates.'
                             : 'Nominal orbital drag envelope. Maintain standard 24-hour telemetry ephemeris updates.',
-                        accent: 'text-[#FFC857]',
+                        accent: 'text-teal-300',
                       },
                       {
                         icon: Radio,
@@ -1866,7 +1866,7 @@ export function CommandCenterLayout({
                           riskLevel === 'Critical' || riskLevel === 'High'
                             ? 'Increased D-layer absorption probability on sunlit hemispheres. Prepare SATCOM backup routing.'
                             : 'HF propagation nominal across polar corridors; monitor GOES-18 short-channel hardness.',
-                        accent: 'text-[#37BFFF]',
+                        accent: 'text-sky-500 dark:text-sky-400',
                       },
                       {
                         icon: Zap,
@@ -1875,14 +1875,14 @@ export function CommandCenterLayout({
                           riskLevel === 'Critical' || riskLevel === 'High'
                             ? 'Watch for follow-on coronal mass ejections if Earth-facing active regions erupt.'
                             : 'Low probability of flare-driven carrier lock disruption over the next 24 hours.',
-                        accent: 'text-[#FF7518]',
+                        accent: 'text-teal-600 dark:text-teal-400',
                       },
                     ].map((item) => {
                       const SectorIcon = item.icon;
                       return (
                         <div
                           key={item.sector}
-                          className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3"
+                          className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3"
                         >
                           <SectorIcon className={`w-5 h-5 ${item.accent}`} />
                           <h3 className="font-display text-base font-semibold">{item.sector}</h3>
@@ -1901,7 +1901,7 @@ export function CommandCenterLayout({
                 <div className="max-w-[1140px] mx-auto px-4 sm:px-6 py-8 space-y-6">
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
                     <div>
-                      <p className="text-xs font-mono uppercase tracking-wider text-[#FF7518]">
+                      <p className="text-xs font-mono uppercase tracking-wider text-teal-600 dark:text-teal-400">
                         Intelligent Threshold &amp; Observed Event Engine
                       </p>
                       <h2 className="font-display text-2xl font-semibold">
@@ -1918,7 +1918,7 @@ export function CommandCenterLayout({
                             type="button"
                             onClick={handleMarkAllNotificationsRead}
                             disabled={markingAllRead}
-                            className="px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:border-[#37BFFF] cursor-pointer"
+                            className="px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:border-sky-400 cursor-pointer"
                           >
                             {markingAllRead ? 'Updating...' : `Mark All Read (${unreadCount})`}
                           </button>
@@ -1927,7 +1927,7 @@ export function CommandCenterLayout({
                           type="button"
                           onClick={handleRunAlertCheck}
                           disabled={runningAlertCheck}
-                          className="px-4 py-2 rounded-lg bg-gradient-to-r from-[#FF7518] to-[#FFC857] text-[#03040A] text-xs font-semibold cursor-pointer disabled:opacity-60"
+                          className="px-4 py-2 rounded-lg bg-gradient-to-r from-[#14B8A6] to-[#2DD4BF] text-[#041014] text-xs font-semibold cursor-pointer disabled:opacity-60"
                         >
                           {runningAlertCheck ? 'Evaluating Feeds...' : 'Evaluate Forecasts & Events'}
                         </button>
@@ -1947,7 +1947,7 @@ export function CommandCenterLayout({
                       <div className="lg:col-span-5 space-y-4">
                         <form
                           onSubmit={handleCreateRule}
-                          className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4"
+                          className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4"
                         >
                           <h3 className="font-display text-base font-semibold">New Alert Rule</h3>
                           {alertStatusMsg && (
@@ -1965,7 +1965,7 @@ export function CommandCenterLayout({
                               value={ruleName}
                               onChange={(e) => setRuleName(e.target.value)}
                               placeholder="e.g., Polar HF Advisory"
-                              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 text-xs"
+                              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#060A0D] border border-slate-300 dark:border-slate-800 text-xs"
                             />
                           </div>
                           <div className="grid grid-cols-2 gap-3">
@@ -1979,7 +1979,7 @@ export function CommandCenterLayout({
                                 max={99}
                                 value={ruleThreshold}
                                 onChange={(e) => setRuleThreshold(Number(e.target.value))}
-                                className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 text-xs font-mono"
+                                className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#060A0D] border border-slate-300 dark:border-slate-800 text-xs font-mono"
                               />
                             </div>
                             <div>
@@ -1991,7 +1991,7 @@ export function CommandCenterLayout({
                                 onChange={(e) =>
                                   setRuleMinClass(e.target.value as 'C5' | 'M1' | 'M5' | 'X1')
                                 }
-                                className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 text-xs font-mono"
+                                className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#060A0D] border border-slate-300 dark:border-slate-800 text-xs font-mono"
                               >
                                 <option value="C5">C5.0+</option>
                                 <option value="M1">M1.0+</option>
@@ -2014,7 +2014,7 @@ export function CommandCenterLayout({
                           <button
                             type="submit"
                             disabled={creatingRule}
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FF7518] text-[#03040A] text-xs font-semibold cursor-pointer"
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-teal-500 text-[#041014] text-xs font-semibold cursor-pointer"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             {creatingRule ? 'Saving...' : 'Create Alert Rule'}
@@ -2025,7 +2025,7 @@ export function CommandCenterLayout({
                           {alerts.map((r) => (
                             <div
                               key={r.id}
-                              className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between gap-3"
+                              className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex items-center justify-between gap-3"
                             >
                               <div className="min-w-0">
                                 <div className="text-sm font-semibold truncate">{r.name}</div>
@@ -2055,12 +2055,12 @@ export function CommandCenterLayout({
                         </div>
                       </div>
 
-                      <div className="lg:col-span-7 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
+                      <div className="lg:col-span-7 bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <h3 className="font-display text-base font-semibold">
                             Notification Dispatch History ({filteredNotifications.length})
                           </h3>
-                          <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 text-[11px] font-mono">
+                          <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 text-[11px] font-mono">
                             {(
                               [
                                 { id: 'all', label: 'All' },
@@ -2075,7 +2075,7 @@ export function CommandCenterLayout({
                                 onClick={() => setNotifFilter(tab.id)}
                                 className={`px-2 py-1 rounded cursor-pointer ${
                                   notifFilter === tab.id
-                                    ? 'bg-[#FF7518] text-[#03040A] font-semibold'
+                                    ? 'bg-teal-500 text-[#041014] font-semibold'
                                     : 'text-slate-500 dark:text-slate-300'
                                 }`}
                               >
@@ -2099,7 +2099,7 @@ export function CommandCenterLayout({
                                   key={n.id}
                                   className={`p-3.5 rounded-lg border space-y-1.5 ${
                                     !n.acknowledged
-                                      ? 'border-[#FF7518]/45 bg-[#FF7518]/5'
+                                      ? 'border-teal-500/45 bg-teal-500/5'
                                       : 'border-slate-200 dark:border-slate-800'
                                   }`}
                                 >
@@ -2111,7 +2111,7 @@ export function CommandCenterLayout({
                                             ? 'bg-rose-500/15 text-rose-400 border-rose-500/35'
                                             : isManual
                                               ? 'bg-slate-500/15 text-slate-400 border-slate-500/35'
-                                              : 'bg-[#37BFFF]/15 text-[#37BFFF] border-[#37BFFF]/35'
+                                              : 'bg-sky-400/15 text-sky-500 dark:text-sky-400 border-sky-400/35'
                                         }`}
                                       >
                                         {isObserved
@@ -2122,7 +2122,7 @@ export function CommandCenterLayout({
                                       </span>
                                       <span className="font-semibold">{n.alertName}</span>
                                     </div>
-                                    <span className="font-mono text-[#FF7518]">
+                                    <span className="font-mono text-teal-600 dark:text-teal-400">
                                       {n.riskLevel} · {n.probabilityPct.toFixed(1)}% · {n.channel}
                                     </span>
                                   </div>
@@ -2168,7 +2168,7 @@ export function CommandCenterLayout({
               {activeTab === 'profile' && (
                 <div className="max-w-[960px] mx-auto px-4 sm:px-6 py-8 space-y-6">
                   <div className="border-b border-slate-200 dark:border-slate-800 pb-5">
-                    <p className="text-xs font-mono uppercase tracking-wider text-[#FF7518]">
+                    <p className="text-xs font-mono uppercase tracking-wider text-teal-600 dark:text-teal-400">
                       Operator Account &amp; Archive
                     </p>
                     <h2 className="font-display text-2xl font-semibold">
@@ -2185,7 +2185,7 @@ export function CommandCenterLayout({
                       <div className="md:col-span-6 space-y-5">
                         <form
                           onSubmit={handleSaveProfile}
-                          className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4"
+                          className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4"
                         >
                           <div className="flex items-center justify-between gap-3">
                             <div className="flex items-center gap-3 min-w-0">
@@ -2196,7 +2196,7 @@ export function CommandCenterLayout({
                                   className="w-10 h-10 rounded-full object-cover border border-slate-300 dark:border-slate-700 shrink-0"
                                 />
                               ) : (
-                                <div className="w-10 h-10 rounded-full bg-[#FF7518]/20 text-[#FF7518] flex items-center justify-center font-semibold text-sm shrink-0">
+                                <div className="w-10 h-10 rounded-full bg-teal-500/20 text-teal-600 dark:text-teal-400 flex items-center justify-center font-semibold text-sm shrink-0">
                                   {(displayName || user.email || 'O').slice(0, 1).toUpperCase()}
                                 </div>
                               )}
@@ -2237,7 +2237,7 @@ export function CommandCenterLayout({
                               maxLength={80}
                               value={displayName}
                               onChange={(e) => setDisplayName(e.target.value)}
-                              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 text-xs"
+                              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#060A0D] border border-slate-300 dark:border-slate-800 text-xs"
                             />
                           </div>
 
@@ -2253,7 +2253,7 @@ export function CommandCenterLayout({
                                 value={photoURL}
                                 onChange={(e) => setPhotoURL(e.target.value)}
                                 placeholder="https://..."
-                                className="w-full pl-8 pr-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 text-xs"
+                                className="w-full pl-8 pr-3 py-2 rounded-lg bg-slate-50 dark:bg-[#060A0D] border border-slate-300 dark:border-slate-800 text-xs"
                               />
                             </div>
                           </div>
@@ -2267,7 +2267,7 @@ export function CommandCenterLayout({
                               maxLength={120}
                               value={organization}
                               onChange={(e) => setOrganization(e.target.value)}
-                              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 text-xs"
+                              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#060A0D] border border-slate-300 dark:border-slate-800 text-xs"
                             />
                           </div>
 
@@ -2279,7 +2279,7 @@ export function CommandCenterLayout({
                               <select
                                 value={preferredTheme}
                                 onChange={(e) => setPreferredTheme(e.target.value as 'dark' | 'light')}
-                                className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 text-xs"
+                                className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#060A0D] border border-slate-300 dark:border-slate-800 text-xs"
                               >
                                 <option value="dark">Midnight Space (Dark)</option>
                                 <option value="light">Solar Lab (Light)</option>
@@ -2296,7 +2296,7 @@ export function CommandCenterLayout({
                                   maxLength={160}
                                   value={notificationEmail}
                                   onChange={(e) => setNotificationEmail(e.target.value)}
-                                  className="w-full pl-8 pr-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 text-xs"
+                                  className="w-full pl-8 pr-3 py-2 rounded-lg bg-slate-50 dark:bg-[#060A0D] border border-slate-300 dark:border-slate-800 text-xs"
                                 />
                               </div>
                             </div>
@@ -2305,7 +2305,7 @@ export function CommandCenterLayout({
                           <button
                             type="submit"
                             disabled={savingProfile}
-                            className="px-4 py-2 rounded-lg bg-[#FF7518] text-[#03040A] text-xs font-semibold cursor-pointer"
+                            className="px-4 py-2 rounded-lg bg-teal-500 text-[#041014] text-xs font-semibold cursor-pointer"
                           >
                             {savingProfile ? 'Saving...' : 'Save Profile'}
                           </button>
@@ -2359,7 +2359,7 @@ export function CommandCenterLayout({
                       </div>
 
                       <div className="md:col-span-6 space-y-5">
-                        <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
+                        <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
                           <h3 className="font-display text-base font-semibold">
                             Saved Prediction Snapshots ({savedReports.length})
                           </h3>
@@ -2398,7 +2398,7 @@ export function CommandCenterLayout({
                           )}
                         </div>
 
-                        <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
+                        <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
                           <h3 className="font-display text-base font-semibold">
                             Bookmarked Solar Events ({savedEvents.length})
                           </h3>
@@ -2446,7 +2446,7 @@ export function CommandCenterLayout({
                 <div className="space-y-10">
                   <div className="max-w-[1000px] mx-auto px-4 sm:px-6 pt-8 space-y-6">
                     <div className="border-b border-slate-200 dark:border-slate-800 pb-5">
-                      <p className="text-xs font-mono uppercase tracking-wider text-[#37BFFF]">
+                      <p className="text-xs font-mono uppercase tracking-wider text-sky-500 dark:text-sky-400">
                         Workspace &amp; Telemetry Controls
                       </p>
                       <h2 className="font-display text-2xl font-semibold">
@@ -2456,7 +2456,7 @@ export function CommandCenterLayout({
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       {/* Appearance Theme */}
-                      <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
+                      <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
                         <h3 className="font-display text-base font-semibold">Interface Theme</h3>
                         <p className="text-xs text-slate-600 dark:text-slate-400">
                           Switch between Midnight Space Observatory (dark) and High-Contrast Solar
@@ -2470,7 +2470,7 @@ export function CommandCenterLayout({
                             }}
                             className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold border cursor-pointer ${
                               isDarkTheme
-                                ? 'bg-[#03040A] border-[#FF7518] text-[#FFC857]'
+                                ? 'bg-[#05080B] border-teal-500 text-teal-300'
                                 : 'border-slate-300 text-slate-600'
                             }`}
                           >
@@ -2484,18 +2484,18 @@ export function CommandCenterLayout({
                             }}
                             className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold border cursor-pointer ${
                               !isDarkTheme
-                                ? 'bg-slate-100 border-[#FF7518] text-[#050816]'
+                                ? 'bg-slate-100 border-teal-500 text-[#091318]'
                                 : 'border-slate-800 text-slate-300'
                             }`}
                           >
-                            <Sun className="w-3.5 h-3.5 text-[#FF7518]" />
+                            <Sun className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
                             Light Observatory
                           </button>
                         </div>
                       </div>
 
                       {/* Auto-Refresh Cadence */}
-                      <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
+                      <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
                         <h3 className="font-display text-base font-semibold">
                           Live Telemetry Polling Cadence
                         </h3>
@@ -2515,7 +2515,7 @@ export function CommandCenterLayout({
                               onClick={() => onChangeAutoRefresh(opt.sec)}
                               className={`py-2.5 px-3 rounded-lg border cursor-pointer ${
                                 autoRefreshSec === opt.sec
-                                  ? 'bg-[#FF7518] border-[#FF7518] text-[#03040A] font-semibold'
+                                  ? 'bg-teal-500 border-teal-500 text-[#041014] font-semibold'
                                   : 'border-slate-300 dark:border-slate-800 text-slate-600 dark:text-slate-300'
                               }`}
                             >
@@ -2530,7 +2530,7 @@ export function CommandCenterLayout({
                     {user && (
                       <form
                         onSubmit={handleSaveProfile}
-                        className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4"
+                        className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4"
                       >
                         <div className="flex items-center justify-between">
                           <h3 className="font-display text-base font-semibold">
@@ -2551,7 +2551,7 @@ export function CommandCenterLayout({
                               max={95}
                               value={alertThresholdPct}
                               onChange={(e) => setAlertThresholdPct(Number(e.target.value))}
-                              className="w-full accent-[#FF7518]"
+                              className="w-full accent-[#14B8A6]"
                             />
                           </div>
                           <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
@@ -2566,7 +2566,7 @@ export function CommandCenterLayout({
                         <button
                           type="submit"
                           disabled={savingProfile}
-                          className="px-4 py-2 rounded-lg bg-[#FF7518] text-[#03040A] text-xs font-semibold cursor-pointer"
+                          className="px-4 py-2 rounded-lg bg-teal-500 text-[#041014] text-xs font-semibold cursor-pointer"
                         >
                           {savingProfile ? 'Saving...' : 'Save Settings'}
                         </button>
@@ -2599,9 +2599,9 @@ export function CommandCenterLayout({
             className="fixed inset-0 bg-black/65 backdrop-blur-xs"
             onClick={() => setCopilotDrawerOpen(false)}
           />
-          <div className="relative z-10 w-full max-w-[460px] h-full bg-[#050816] border-l border-slate-800 p-4 flex flex-col">
+          <div className="relative z-10 w-full max-w-[460px] h-full bg-[#060A0D] border-l border-slate-800 p-4 flex flex-col">
             <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
-              <div className="text-xs font-mono uppercase tracking-wider text-[#37BFFF]">
+              <div className="text-xs font-mono uppercase tracking-wider text-sky-500 dark:text-sky-400">
                 Quick Copilot Panel
               </div>
               <div className="flex items-center gap-2">
@@ -2611,7 +2611,7 @@ export function CommandCenterLayout({
                     setCopilotDrawerOpen(false);
                     handleSelectSidebar('copilot');
                   }}
-                  className="text-xs text-[#FFC857] hover:underline cursor-pointer"
+                  className="text-xs text-teal-300 hover:underline cursor-pointer"
                 >
                   Full View →
                 </button>

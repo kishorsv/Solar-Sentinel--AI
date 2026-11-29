@@ -41,7 +41,7 @@ export function SolarParticlesCanvas() {
       vy: (Math.random() - 0.5) * 0.2,
       radius: Math.random() * 1.6 + 0.6,
       alpha: Math.random() * 0.45 + 0.15,
-      hue: Math.random() > 0.35 ? 36 : 22,
+      hue: Math.random() > 0.2 ? (Math.random() > 0.45 ? 168 : 190) : 34,
     }));
 
     const render = () => {
@@ -57,7 +57,7 @@ export function SolarParticlesCanvas() {
 
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fillStyle = `hsla(${p.hue}, 95%, 64%, ${p.alpha})`;
+        ctx.fillStyle = `hsla(${p.hue}, 82%, 62%, ${p.alpha})`;
         ctx.fill();
       }
       animId = window.requestAnimationFrame(render);

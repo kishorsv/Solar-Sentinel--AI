@@ -199,10 +199,10 @@ export function AnalyticsSection({
     <section id="analytics" className="max-w-[1320px] mx-auto px-4 sm:px-6 py-10 space-y-8">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-slate-200 dark:border-slate-800/80 pb-6">
         <div className="space-y-2 max-w-2xl">
-          <p className="text-xs font-mono uppercase tracking-wider text-[#FF7518]">
+          <p className="text-xs font-mono uppercase tracking-wider text-teal-600 dark:text-teal-400">
             Prediction Accuracy Observatory · Out-of-Time Verification
           </p>
-          <h2 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-[#F5F7FF] tracking-tight">
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-[#ECF4F6] tracking-tight">
             Model Performance &amp; Historical Analytics
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -218,24 +218,24 @@ export function AnalyticsSection({
           <a
             href="/api/solar/report.csv"
             download
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 hover:border-[#FF7518] transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white dark:bg-[#0D1318] border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 hover:border-teal-500 transition-colors whitespace-nowrap shrink-0"
           >
-            <Download className="w-3.5 h-3.5 text-[#FF7518]" />
+            <Download className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
             Download CSV Report
           </a>
           <button
             type="button"
             onClick={handleDownloadJson}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white dark:bg-[#0B1026] border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 hover:border-[#37BFFF] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white dark:bg-[#0D1318] border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 hover:border-sky-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <FileJson className="w-3.5 h-3.5 text-[#37BFFF]" />
+            <FileJson className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400" />
             Download JSON
           </button>
           <button
             type="button"
             onClick={handleSaveSnapshot}
             disabled={savingSnapshot}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-[#FF7518] to-[#FFC857] text-[#03040A] text-xs font-semibold hover:brightness-105 disabled:opacity-60 transition-all whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-[#14B8A6] to-[#2DD4BF] text-[#041014] text-xs font-semibold hover:brightness-105 disabled:opacity-60 transition-all whitespace-nowrap shrink-0 cursor-pointer"
           >
             {snapshotSavedMsg ? (
               <>
@@ -253,16 +253,16 @@ export function AnalyticsSection({
       </div>
 
       {/* Observatory Interactive Filter Bar */}
-      <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-xl p-4 space-y-3">
+      <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-xl p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs font-mono text-[#37BFFF]">
+          <div className="flex items-center gap-2 text-xs font-mono text-sky-500 dark:text-sky-400">
             <Filter className="w-3.5 h-3.5" />
             <span>OBSERVATORY FILTER CONTROLS</span>
           </div>
           <button
             type="button"
             onClick={resetFilters}
-            className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-[#FF7518] cursor-pointer"
+            className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-teal-600 dark:text-teal-400 cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" />
             Reset Filters
@@ -280,7 +280,7 @@ export function AnalyticsSection({
                 setModelViewMode(e.target.value as ModelViewMode);
                 setHistoryPage(1);
               }}
-              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 font-mono"
+              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#060A0D] border border-slate-300 dark:border-slate-800 font-mono"
             >
               <option value="holdout">
                 {evaluation.modelVersion ?? 'solar-sentinel-gbdt-v2.0'} (Holdout Backtest)
@@ -301,7 +301,7 @@ export function AnalyticsSection({
                 setProbFilter(e.target.value as ProbFilterMode);
                 setHistoryPage(1);
               }}
-              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 font-mono"
+              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#060A0D] border border-slate-300 dark:border-slate-800 font-mono"
             >
               <option value="ALL">All Probabilities (0–100%)</option>
               <option value="LOW">Low (&lt;15%)</option>
@@ -321,7 +321,7 @@ export function AnalyticsSection({
                 setStartFilter(e.target.value);
                 setHistoryPage(1);
               }}
-              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 font-mono"
+              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#060A0D] border border-slate-300 dark:border-slate-800 font-mono"
             />
           </div>
 
@@ -336,7 +336,7 @@ export function AnalyticsSection({
                 setEndFilter(e.target.value);
                 setHistoryPage(1);
               }}
-              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#050816] border border-slate-300 dark:border-slate-800 font-mono"
+              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#060A0D] border border-slate-300 dark:border-slate-800 font-mono"
             />
           </div>
         </div>
@@ -345,21 +345,21 @@ export function AnalyticsSection({
           <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-x-5 gap-y-1 text-xs font-mono text-slate-600 dark:text-slate-300">
             <span>Filtered Windows: <strong>{filteredStats.count}</strong></span>
             <span>M+ Positive Rate: <strong>{(filteredStats.positiveRate * 100).toFixed(1)}%</strong></span>
-            <span>Subset GBDT Brier: <strong className="text-[#FF7518]">{filteredStats.brierAi.toFixed(4)}</strong></span>
+            <span>Subset GBDT Brier: <strong className="text-teal-600 dark:text-teal-400">{filteredStats.brierAi.toFixed(4)}</strong></span>
             {filteredStats.brierLogReg !== null && (
               <span>Subset LogReg Brier: <strong className="text-violet-500 dark:text-violet-400">{filteredStats.brierLogReg.toFixed(4)}</strong></span>
             )}
             <span>Subset Persistence: <strong>{filteredStats.brierPers.toFixed(4)}</strong></span>
-            <span>Subset TSS: <strong className="text-[#37BFFF]">{filteredStats.tss.toFixed(3)}</strong></span>
+            <span>Subset TSS: <strong className="text-sky-500 dark:text-sky-400">{filteredStats.tss.toFixed(3)}</strong></span>
           </div>
         )}
       </div>
 
       {/* 3-Model Verification Comparison Table + Calibration Curve */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
+        <div className="lg:col-span-7 bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
           <div>
-            <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#F5F7FF]">
+            <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#ECF4F6]">
               3-Model Scientific Benchmark (Untouched Holdout Test Split)
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -370,10 +370,10 @@ export function AnalyticsSection({
 
           <div className="overflow-x-auto border border-slate-200 dark:border-slate-800/70 rounded-lg">
             <table className="w-full text-left border-collapse text-xs">
-              <thead className="bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono">
+              <thead className="bg-slate-50 dark:bg-[#060A0D] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-mono">
                 <tr>
                   <th className="py-2.5 px-3 font-medium">Verification Metric</th>
-                  <th className="py-2.5 px-3 font-medium text-right text-[#FF7518] dark:text-[#FFC857]">
+                  <th className="py-2.5 px-3 font-medium text-right text-teal-700 dark:text-teal-400">
                     GBDT
                   </th>
                   <th className="py-2.5 px-3 font-medium text-right text-violet-600 dark:text-violet-400">
@@ -387,7 +387,7 @@ export function AnalyticsSection({
                   <td className="py-2.5 px-3 font-sans text-slate-800 dark:text-slate-200">
                     Brier Score (lower is better)
                   </td>
-                  <td className="py-2.5 px-3 text-right text-[#FF7518] dark:text-[#FFC857] font-semibold">
+                  <td className="py-2.5 px-3 text-right text-teal-700 dark:text-teal-400 font-semibold">
                     {aiM.brierScore.toFixed(4)}
                   </td>
                   <td className="py-2.5 px-3 text-right text-violet-600 dark:text-violet-400 font-semibold">
@@ -433,7 +433,7 @@ export function AnalyticsSection({
                   <td className="py-2.5 px-3 font-sans text-slate-800 dark:text-slate-200">
                     True Skill Statistic (TSS = TPR - FPR)
                   </td>
-                  <td className="py-2.5 px-3 text-right text-[#FF7518] dark:text-[#FFC857] font-semibold">
+                  <td className="py-2.5 px-3 text-right text-teal-700 dark:text-teal-400 font-semibold">
                     {aiM.tss.toFixed(3)}
                   </td>
                   <td className="py-2.5 px-3 text-right text-violet-600 dark:text-violet-400 font-semibold">
@@ -489,7 +489,7 @@ export function AnalyticsSection({
           </div>
 
           {evaluation.splits && evaluation.validationMetrics && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-lg p-3">
               <div>
                 <div className="text-slate-500 dark:text-slate-400 font-sans">Train Window (60%)</div>
                 <div className="text-slate-800 dark:text-slate-200 mt-0.5">
@@ -504,7 +504,7 @@ export function AnalyticsSection({
               </div>
               <div>
                 <div className="text-slate-500 dark:text-slate-400 font-sans">Untouched Test (20%)</div>
-                <div className="text-[#FF7518] dark:text-[#FFC857] mt-0.5">
+                <div className="text-teal-700 dark:text-teal-400 mt-0.5">
                   {evaluation.splits.testPeriod[0].slice(0, 10)} → {evaluation.splits.testPeriod[1].slice(0, 10)}
                 </div>
               </div>
@@ -512,8 +512,8 @@ export function AnalyticsSection({
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs font-mono">
-            <div className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-1">
-              <div className="text-[#FF7518] dark:text-[#FFC857] font-sans font-semibold">
+            <div className="bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-1">
+              <div className="text-teal-700 dark:text-teal-400 font-sans font-semibold">
                 GBDT Holdout Matrix
               </div>
               <div className="text-slate-700 dark:text-slate-300 tabular-nums">
@@ -523,7 +523,7 @@ export function AnalyticsSection({
                 FN: {aiM.confusionMatrix.fn} · TN: {aiM.confusionMatrix.tn}
               </div>
             </div>
-            <div className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-1">
+            <div className="bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-1">
               <div className="text-violet-600 dark:text-violet-400 font-sans font-semibold">
                 Balanced LogReg Matrix
               </div>
@@ -540,7 +540,7 @@ export function AnalyticsSection({
                 <div className="text-slate-400 font-sans">Unavailable</div>
               )}
             </div>
-            <div className="bg-slate-50 dark:bg-[#050816] border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-1">
+            <div className="bg-slate-50 dark:bg-[#060A0D] border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-1">
               <div className="text-slate-800 dark:text-slate-300 font-sans font-semibold">
                 Persistence Matrix
               </div>
@@ -554,9 +554,9 @@ export function AnalyticsSection({
           </div>
         </div>
 
-        <div className="lg:col-span-5 bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
+        <div className="lg:col-span-5 bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
           <div>
-            <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#F5F7FF]">
+            <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#ECF4F6]">
               Probability Calibration Curve
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -581,13 +581,13 @@ export function AnalyticsSection({
                     if (!active || !payload || !payload.length) return null;
                     const b = payload[0].payload;
                     return (
-                      <div className="bg-[#03040A] border border-slate-700 rounded-lg p-2.5 text-xs font-mono space-y-1 text-slate-100">
+                      <div className="bg-[#05080B] border border-slate-700 rounded-lg p-2.5 text-xs font-mono space-y-1 text-slate-100">
                         <div className="text-slate-200">Bin {b.binLabel} (n={b.count})</div>
-                        <div className="text-[#FFC857]">GBDT Predicted: {b.predictedPct}%</div>
+                        <div className="text-teal-300">GBDT Predicted: {b.predictedPct}%</div>
                         {b.logRegPct !== undefined && (
                           <div className="text-violet-400">LogReg Predicted: {b.logRegPct}%</div>
                         )}
-                        <div className="text-[#37BFFF]">Observed M+ Freq: {b.observedPct}%</div>
+                        <div className="text-sky-500 dark:text-sky-400">Observed M+ Freq: {b.observedPct}%</div>
                       </div>
                     );
                   }}
@@ -606,18 +606,18 @@ export function AnalyticsSection({
                   type="monotone"
                   dataKey="observedPct"
                   name="Observed M+ Freq (%)"
-                  stroke="#37BFFF"
+                  stroke="#38BDF8"
                   strokeWidth={2}
-                  dot={{ r: 4, fill: '#37BFFF' }}
+                  dot={{ r: 4, fill: '#38BDF8' }}
                   isAnimationActive={false}
                 />
                 <Line
                   type="monotone"
                   dataKey="predictedPct"
                   name="GBDT (%)"
-                  stroke="#FF7518"
+                  stroke="#14B8A6"
                   strokeWidth={2}
-                  dot={{ r: 4, fill: '#FF7518' }}
+                  dot={{ r: 4, fill: '#14B8A6' }}
                   isAnimationActive={false}
                 />
                 {logRegM && (
@@ -643,9 +643,9 @@ export function AnalyticsSection({
       </div>
 
       {/* Actual vs Predicted Holdout Timeline */}
-      <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
+      <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
         <div>
-          <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#F5F7FF]">
+          <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#ECF4F6]">
             Actual vs Predicted Holdout Timeline ({backtestChartData.length} Filtered Windows)
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -675,13 +675,13 @@ export function AnalyticsSection({
                     if (!active || !payload || !payload.length) return null;
                     const pt = payload[0].payload;
                     return (
-                      <div className="bg-[#03040A] border border-slate-700 rounded-lg p-3 text-xs font-mono space-y-1 text-slate-100">
+                      <div className="bg-[#05080B] border border-slate-700 rounded-lg p-3 text-xs font-mono space-y-1 text-slate-100">
                         <div className="text-slate-200">{pt.label} UTC</div>
-                        <div className="text-[#FFC857]">GBDT Probability: {pt.aiPct}%</div>
+                        <div className="text-teal-300">GBDT Probability: {pt.aiPct}%</div>
                         {pt.logRegPct !== undefined && (
                           <div className="text-violet-400">Balanced LogReg: {pt.logRegPct}%</div>
                         )}
-                        <div className="text-[#37BFFF]">Persistence: {pt.persPct}%</div>
+                        <div className="text-sky-500 dark:text-sky-400">Persistence: {pt.persPct}%</div>
                         <div className={pt.actualMPlusNext24h ? 'text-rose-400 font-semibold' : 'text-slate-400'}>
                           Actual M+ in next 24h: {pt.actualMPlusNext24h ? 'YES' : 'No'}
                         </div>
@@ -690,12 +690,12 @@ export function AnalyticsSection({
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: '11px' }} />
-                <ReferenceLine y={aiM.threshold * 100} stroke="#FF7518" strokeDasharray="3 3" strokeOpacity={0.5} />
+                <ReferenceLine y={aiM.threshold * 100} stroke="#14B8A6" strokeDasharray="3 3" strokeOpacity={0.5} />
                 <Line
                   type="monotone"
                   dataKey="aiPct"
                   name="Solar Sentinel GBDT (%)"
-                  stroke="#FF7518"
+                  stroke="#14B8A6"
                   strokeWidth={2}
                   dot={false}
                   isAnimationActive={false}
@@ -715,7 +715,7 @@ export function AnalyticsSection({
                   type="stepAfter"
                   dataKey="persPct"
                   name="Persistence Baseline (%)"
-                  stroke="#37BFFF"
+                  stroke="#38BDF8"
                   strokeWidth={1.5}
                   strokeDasharray="4 4"
                   dot={false}
@@ -729,10 +729,10 @@ export function AnalyticsSection({
       </div>
 
       {/* Paginated Prediction History Table */}
-      <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
+      <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#F5F7FF]">
+            <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#ECF4F6]">
               {modelViewMode === 'holdout'
                 ? `Holdout Prediction Verification Log (${activeHistoryRows.length} windows)`
                 : `Live Model Inference Log (${activeHistoryRows.length} runs)`}
@@ -769,7 +769,7 @@ export function AnalyticsSection({
         <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
           {modelViewMode === 'holdout' ? (
             <table className="w-full text-left border-collapse text-xs font-mono tabular-nums">
-              <thead className="bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+              <thead className="bg-slate-50 dark:bg-[#060A0D] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                 <tr>
                   <th className="py-2.5 px-3">Window UTC</th>
                   <th className="py-2.5 px-3 text-right">GBDT Prob</th>
@@ -793,7 +793,7 @@ export function AnalyticsSection({
                     return (
                       <tr key={pt.timestamp}>
                         <td className="py-2 px-3">{pt.timestamp.slice(0, 16).replace('T', ' ')}</td>
-                        <td className="py-2 px-3 text-right text-[#FF7518] dark:text-[#FFC857] font-semibold">
+                        <td className="py-2 px-3 text-right text-teal-700 dark:text-teal-400 font-semibold">
                           {(pt.aiProbability * 100).toFixed(1)}%
                         </td>
                         <td className="py-2 px-3 text-right text-violet-600 dark:text-violet-400">
@@ -801,7 +801,7 @@ export function AnalyticsSection({
                             ? `${(pt.logRegProbability * 100).toFixed(1)}%`
                             : '—'}
                         </td>
-                        <td className="py-2 px-3 text-right text-[#37BFFF]">
+                        <td className="py-2 px-3 text-right text-sky-500 dark:text-sky-400">
                           {(pt.persistenceProbability * 100).toFixed(1)}%
                         </td>
                         <td className="py-2 px-3 text-right">
@@ -823,7 +823,7 @@ export function AnalyticsSection({
             </table>
           ) : (
             <table className="w-full text-left border-collapse text-xs font-mono tabular-nums">
-              <thead className="bg-slate-50 dark:bg-[#050816] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+              <thead className="bg-slate-50 dark:bg-[#060A0D] border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
                 <tr>
                   <th className="py-2.5 px-3">Generated UTC</th>
                   <th className="py-2.5 px-3">Model</th>
@@ -841,7 +841,7 @@ export function AnalyticsSection({
                       {row.predictionGeneratedAt.slice(0, 16).replace('T', ' ')}
                     </td>
                     <td className="py-2 px-3 text-slate-400">{row.modelVersion}</td>
-                    <td className="py-2 px-3 text-right text-[#FFC857] font-semibold">
+                    <td className="py-2 px-3 text-right text-teal-300 font-semibold">
                       {(row.probabilityMPlus24h * 100).toFixed(1)}%
                     </td>
                     <td className="py-2 px-3 text-right text-violet-600 dark:text-violet-400">
@@ -849,7 +849,7 @@ export function AnalyticsSection({
                         ? `${(row.logRegProbability24h * 100).toFixed(1)}%`
                         : '—'}
                     </td>
-                    <td className="py-2 px-3 text-right text-[#37BFFF]">
+                    <td className="py-2 px-3 text-right text-sky-500 dark:text-sky-400">
                       {(row.persistenceBaseline24h * 100).toFixed(1)}%
                     </td>
                     <td className="py-2 px-3">{row.riskCategory}</td>
@@ -863,9 +863,9 @@ export function AnalyticsSection({
       </div>
 
       {/* 31-Day Daily Activity Chart */}
-      <div className="bg-white dark:bg-[#0B1026] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
+      <div className="bg-white dark:bg-[#0D1318] border border-slate-200 dark:border-slate-800/90 rounded-lg p-5 space-y-4">
         <div>
-          <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#F5F7FF]">
+          <h3 className="font-display text-lg font-semibold text-slate-900 dark:text-[#ECF4F6]">
             31-Day Historical Flare Frequency by Classification
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -890,11 +890,11 @@ export function AnalyticsSection({
                   if (!active || !payload || !payload.length) return null;
                   const d = payload[0].payload;
                   return (
-                    <div className="bg-[#03040A] border border-slate-700 rounded-lg p-2.5 text-xs font-mono space-y-1 text-slate-100">
+                    <div className="bg-[#05080B] border border-slate-700 rounded-lg p-2.5 text-xs font-mono space-y-1 text-slate-100">
                       <div className="text-slate-200">{d.date}</div>
                       <div className="text-rose-400">X-Class: {d.xCount}</div>
-                      <div className="text-[#FF7518]">M-Class: {d.mCount}</div>
-                      <div className="text-[#FFC857]">C-Class: {d.cCount}</div>
+                      <div className="text-teal-600 dark:text-teal-400">M-Class: {d.mCount}</div>
+                      <div className="text-teal-300">C-Class: {d.cCount}</div>
                       <div className="text-slate-400">B-Class: {d.bCount}</div>
                     </div>
                   );
@@ -902,8 +902,8 @@ export function AnalyticsSection({
               />
               <Legend wrapperStyle={{ fontSize: '11px' }} />
               <Bar dataKey="bCount" stackId="a" name="B-Class" fill="#475569" isAnimationActive={false} />
-              <Bar dataKey="cCount" stackId="a" name="C-Class" fill="#FFC857" isAnimationActive={false} />
-              <Bar dataKey="mCount" stackId="a" name="M-Class" fill="#FF7518" isAnimationActive={false} />
+              <Bar dataKey="cCount" stackId="a" name="C-Class" fill="#2DD4BF" isAnimationActive={false} />
+              <Bar dataKey="mCount" stackId="a" name="M-Class" fill="#F97316" isAnimationActive={false} />
               <Bar dataKey="xCount" stackId="a" name="X-Class" fill="#F43F5E" isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
