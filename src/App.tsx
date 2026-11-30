@@ -120,63 +120,113 @@ function SolarSentinelShell() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const fetchNoaaAndIntelligence = useCallback(async (forceRefresh = false) => {
-    setError(null);
-    if (forceRefresh) setRefreshing(true);
-    try {
-      const suffix = forceRefresh ? '?refresh=1' : '';
-      const [intelRes, xrayRes, healthRes, historyRes] = await Promise.all([
-        fetch(`/api/solar/intelligence${suffix}`),
-        fetch(`/api/solar/xray${suffix}`),
-        fetch('/api/model/health'),
-        fetch('/api/model/history?limit=25'),
-      ]);
+  const fetchWithRetry = useCallback(
+    async (url: string, signal?: AbortSignal, retries = 2): Promise<Response> => {
+      let lastError: unknown = null;
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        try {
+          const res = await fetch(url, { signal });
+          if (res.status >= 502 && res.status <= 504 && attempt < retries) {
+            await new Promise((r) => window.setTimeout(r, 800 * (attempt + 1)));
+            continue;
+          }
+          return res;
+        } catch (err) {
+          if (err instanceof DOMException && err.name === 'AbortError') {
+            throw err;
+          }
+          lastError = err;
+          if (attempt < retries) {
+            await new Promise((r) => window.setTimeout(r, 800 * (attempt + 1)));
+          }
+        }
+      }
+      throw lastError ?? new Error('Network request failed');
+    },
+    []
+  );
 
-      if (!intelRes.ok) {
-        const body = await intelRes.json().catch(() => ({}));
-        throw new Error(body.error || `API returned HTTP ${intelRes.status}`);
-      }
-      const intelJson = (await intelRes.json()) as SolarTelemetryResponse;
-      setTelemetry(intelJson);
+  const fetchNoaaAndIntelligence = useCallback(
+    async (forceRefresh = false, signal?: AbortSignal) => {
+      setError(null);
+      if (forceRefresh) setRefreshing(true);
+      try {
+        const suffix = forceRefresh ? '?refresh=1' : '';
+        const [intelResult, xrayResult, healthResult, historyResult] = await Promise.allSettled([
+          fetchWithRetry(`/api/solar/intelligence${suffix}`, signal, 2),
+          fetchWithRetry(`/api/solar/xray${suffix}`, signal, 1),
+          fetchWithRetry('/api/model/health', signal, 1),
+          fetchWithRetry('/api/model/history?limit=25', signal, 1),
+        ]);
 
-      if (xrayRes.ok) {
-        const xrayJson = (await xrayRes.json()) as NoaaXrayApiResponse;
-        setXrayData(xrayJson);
-      }
-      if (healthRes.ok || healthRes.status === 503) {
-        const healthJson = (await healthRes.json().catch(() => null)) as ModelHealthResponse | null;
-        if (healthJson) setModelHealth(healthJson);
-      }
-      if (historyRes.ok) {
-        const historyJson = (await historyRes.json()) as ModelHistoryResponse;
-        setModelHistory(historyJson.predictions ?? []);
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load solar telemetry.');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+        if (intelResult.status === 'rejected') {
+          if (intelResult.reason instanceof DOMException && intelResult.reason.name === 'AbortError') {
+            return;
+          }
+          throw intelResult.reason;
+        }
+        const intelRes = intelResult.value;
+        if (!intelRes.ok) {
+          const body = await intelRes.json().catch(() => ({}));
+          throw new Error(body.error || `API returned HTTP ${intelRes.status}`);
+        }
+        const intelJson = (await intelRes.json()) as SolarTelemetryResponse;
+        setTelemetry(intelJson);
 
-  const fetchSpaceWeather = useCallback(async (forceRefresh = false) => {
-    setSpaceWeatherLoading(true);
-    try {
-      const suffix = forceRefresh ? '?refresh=1' : '';
-      const res = await fetch(`/api/solar/space-weather${suffix}`);
-      if (res.ok) {
-        const json = (await res.json()) as SpaceWeatherEnvironmentResponse;
-        setSpaceWeather(json);
+        if (xrayResult.status === 'fulfilled' && xrayResult.value.ok) {
+          const xrayJson = (await xrayResult.value.json()) as NoaaXrayApiResponse;
+          setXrayData(xrayJson);
+        }
+        if (
+          healthResult.status === 'fulfilled' &&
+          (healthResult.value.ok || healthResult.value.status === 503)
+        ) {
+          const healthJson = (await healthResult.value
+            .json()
+            .catch(() => null)) as ModelHealthResponse | null;
+          if (healthJson) setModelHealth(healthJson);
+        }
+        if (historyResult.status === 'fulfilled' && historyResult.value.ok) {
+          const historyJson = (await historyResult.value.json()) as ModelHistoryResponse;
+          setModelHistory(historyJson.predictions ?? []);
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return;
+        }
+        setError(err instanceof Error ? err.message : 'Unable to load solar telemetry.');
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
       }
-    } catch (err) {
-      console.error('Space weather fetch failed:', err);
-    } finally {
-      setSpaceWeatherLoading(false);
-    }
-  }, []);
+    },
+    [fetchWithRetry]
+  );
+
+  const fetchSpaceWeather = useCallback(
+    async (forceRefresh = false, signal?: AbortSignal) => {
+      setSpaceWeatherLoading(true);
+      try {
+        const suffix = forceRefresh ? '?refresh=1' : '';
+        const res = await fetchWithRetry(`/api/solar/space-weather${suffix}`, signal, 2);
+        if (res.ok) {
+          const json = (await res.json()) as SpaceWeatherEnvironmentResponse;
+          setSpaceWeather(json);
+        }
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return;
+        }
+        // Gracefully ignore transient network drops (auto-refresh will retry cleanly)
+      } finally {
+        setSpaceWeatherLoading(false);
+      }
+    },
+    [fetchWithRetry]
+  );
 
   const fetchFlaresFeed = useCallback(
-    async (startDate: string, endDate: string, forceRefresh = false) => {
+    async (startDate: string, endDate: string, forceRefresh = false, signal?: AbortSignal) => {
       setFlaresError(null);
       setFlaresLoading(true);
       try {
@@ -186,7 +236,7 @@ function SolarSentinelShell() {
           classFilter: 'ALL',
         });
         if (forceRefresh) params.set('refresh', '1');
-        const res = await fetch(`/api/solar/flares?${params.toString()}`);
+        const res = await fetchWithRetry(`/api/solar/flares?${params.toString()}`, signal, 2);
         if (!res.ok) {
           const body = await res.json().catch(() => ({}));
           throw new Error(body.error || `Flares API returned HTTP ${res.status}`);
@@ -194,23 +244,30 @@ function SolarSentinelShell() {
         const json = (await res.json()) as NasaFlaresApiResponse;
         setFlaresData(json);
       } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return;
+        }
         setFlaresError(err instanceof Error ? err.message : 'Unable to load solar flare events.');
       } finally {
         setFlaresLoading(false);
       }
     },
-    []
+    [fetchWithRetry]
   );
 
-  // Initial fetch
+  // Initial fetch with clean abort on unmount
   useEffect(() => {
-    void fetchNoaaAndIntelligence(false);
-    void fetchSpaceWeather(false);
+    const controller = new AbortController();
+    void fetchNoaaAndIntelligence(false, controller.signal);
+    void fetchSpaceWeather(false, controller.signal);
+    return () => controller.abort();
   }, [fetchNoaaAndIntelligence, fetchSpaceWeather]);
 
   // Fetch flares initially & whenever date filter changes
   useEffect(() => {
-    void fetchFlaresFeed(flareDateRange.startDate, flareDateRange.endDate, false);
+    const controller = new AbortController();
+    void fetchFlaresFeed(flareDateRange.startDate, flareDateRange.endDate, false, controller.signal);
+    return () => controller.abort();
   }, [flareDateRange.startDate, flareDateRange.endDate, fetchFlaresFeed]);
 
   // NOAA X-ray auto-refresh (~60s default, configurable)

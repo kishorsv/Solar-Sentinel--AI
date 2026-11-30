@@ -316,10 +316,22 @@ export async function getSpaceWeatherEnvironment(
   forceRefresh = false
 ): Promise<SpaceWeatherEnvironmentResponse> {
   const nowMs = Date.now();
-  if (!forceRefresh && cachedSwResponse && nowMs - cachedSwAtMs < SW_CACHE_TTL_MS) {
+  if (!forceRefresh && cachedSwResponse) {
+    const ageMs = nowMs - cachedSwAtMs;
+    if (ageMs < SW_CACHE_TTL_MS) {
+      return {
+        ...cachedSwResponse,
+        cacheAgeSeconds: Math.round(ageMs / 1000),
+      };
+    }
+    // Serve stale snapshot immediately while refreshing in the background
+    if (!inflightSwPromise) {
+      void getSpaceWeatherEnvironment(true).catch(() => undefined);
+    }
     return {
       ...cachedSwResponse,
-      cacheAgeSeconds: Math.round((nowMs - cachedSwAtMs) / 1000),
+      cacheAgeSeconds: Math.round(ageMs / 1000),
+      isStale: true,
     };
   }
 
@@ -342,31 +354,31 @@ export async function getSpaceWeatherEnvironment(
         solarIntel,
       ] = await Promise.all([
         fetchTimedJson<unknown[]>('NOAA RTSW Wind', RTSW_WIND_URL, {
-          timeoutMs: 8000,
+          timeoutMs: 6500,
           maxRetries: 1,
         }),
         fetchTimedJson<unknown[]>('NOAA RTSW IMF', RTSW_MAG_URL, {
-          timeoutMs: 8000,
+          timeoutMs: 6500,
           maxRetries: 1,
         }),
         fetchTimedJson<unknown[]>('NOAA Planetary Kp 1m', PLANETARY_KP_1M_URL, {
-          timeoutMs: 8000,
+          timeoutMs: 6500,
           maxRetries: 1,
         }),
         fetchTimedJson<unknown[]>('NOAA Planetary Kp 3h', PLANETARY_KP_3H_URL, {
-          timeoutMs: 8000,
+          timeoutMs: 6500,
           maxRetries: 1,
         }),
         fetchTimedJson<unknown[]>('NOAA GOES Magnetometer', GOES_MAG_1D_URL, {
-          timeoutMs: 8000,
+          timeoutMs: 6500,
           maxRetries: 1,
         }),
         fetchTimedJson<unknown[]>('NOAA GOES Protons', GOES_PROTON_1D_URL, {
-          timeoutMs: 8000,
+          timeoutMs: 6500,
           maxRetries: 1,
         }),
         fetchTimedJson<Record<string, unknown>>('NOAA Scales', NOAA_SCALES_URL, {
-          timeoutMs: 7000,
+          timeoutMs: 6000,
           maxRetries: 1,
         }),
         fetchNasaCmes(),
